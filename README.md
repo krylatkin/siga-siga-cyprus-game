@@ -2,8 +2,14 @@
 
 Static browser game. No runtime framework or backend. Serve the `dist` directory.
 
-[Карта проекта и тестов](docs/PROJECT_MAP.md) · [Архитектура и план перехода к версии 2.0](ARCHITECTURE.md) · [Инструкции для агентов](AGENTS.md)
- 
+## Документация
+
+- [Дорожная карта](ROADMAP.md) · [Дизайн игры, правила и экономика](GAME_DESIGN.md)
+- [Архитектура](ARCHITECTURE.md) · [Журнал решений](docs/DECISIONS.md)
+- [Карта проекта и тестов](docs/PROJECT_MAP.md) · [Инструкции для агентов](AGENTS.md)
+
+## Project structure
+
 - `dist/engine.js` — standalone rules, state, economy, cards and bot logic. `createGameEngine({random,onEvent,themeConfig})` creates an independent engine with injectable randomness and sound/motion events.
 - `dist/game.js` — browser adapter: rendering, controls, storage, sound and animations.
 - `dist/developer.js` — temporary test copy of a running game; no ordinary save writes, restores snapshot on exit. Use the Test button or Alt+Shift+D.
