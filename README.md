@@ -1,6 +1,8 @@
 # СИГА-СИГА
 
 Static browser game. No runtime framework or backend. Serve the `dist` directory.
+
+[Карта проекта и тестов](docs/PROJECT_MAP.md) · [Архитектура и план перехода к версии 2.0](ARCHITECTURE.md) · [Инструкции для агентов](AGENTS.md)
  
 - `dist/engine.js` — standalone rules, state, economy, cards and bot logic. `createGameEngine({random,onEvent,themeConfig})` creates an independent engine with injectable randomness and sound/motion events.
 - `dist/game.js` — browser adapter: rendering, controls, storage, sound and animations.
