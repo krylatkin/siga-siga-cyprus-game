@@ -1,7 +1,19 @@
 # СИГА-СИГА
 
 Static browser game. No runtime framework or backend. Serve the `dist` directory.
- 
+
+## Документация
+
+[Итоговая структура документации и план её развития](ROADMAP.md#итоговая-структура-документации)
+
+- [Дорожная карта](ROADMAP.md) · [Дизайн игры, правила и экономика](GAME_DESIGN.md)
+- [Графика, камера и анимации](docs/GRAPHICS.md) · [Проект онлайн-партии](docs/MULTIPLAYER.md)
+- [Формат сохранений v1 и сценарии совместимости](docs/SAVE_FORMAT.md)
+- [Архитектура](ARCHITECTURE.md) · [Журнал решений](docs/DECISIONS.md)
+- [Карта проекта и тестов](docs/PROJECT_MAP.md) · [Инструкции для агентов](AGENTS.md) · [Как вносить изменения](CONTRIBUTING.md)
+
+## Project structure
+
 - `dist/engine.js` — standalone rules, state, economy, cards and bot logic. `createGameEngine({random,onEvent,themeConfig})` creates an independent engine with injectable randomness and sound/motion events.
 - `dist/game.js` — browser adapter: rendering, controls, storage, sound and animations.
 - `dist/developer.js` — temporary test copy of a running game; no ordinary save writes, restores snapshot on exit. Use the Test button or Alt+Shift+D.
