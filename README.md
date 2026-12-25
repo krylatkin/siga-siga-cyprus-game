@@ -6,7 +6,7 @@ Static browser game. No runtime framework or backend. Serve the `dist` directory
 
 [Итоговая структура документации и план её развития](ROADMAP.md#итоговая-структура-документации)
 
-- [Дорожная карта](ROADMAP.md) · [Банк идей](IDEAS.md)
+- [История версий](CHANGELOG.md) · [Дорожная карта](ROADMAP.md) · [Банк идей](IDEAS.md)
 - [Дизайн игры, правила и экономика](GAME_DESIGN.md) · [Удобство игры и сценарии проверки](docs/UX.md)
 - [План локализации и правила перевода](docs/LOCALIZATION.md)
 - [Графика, камера и анимации](docs/GRAPHICS.md) · [Проект онлайн-партии](docs/MULTIPLAYER.md)
