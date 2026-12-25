@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const elements=new Map(), listeners={};
+const mock=(id)=>({id,dataset:{},style:{setProperty(k,v){this[k]=v}},attributes:{},classList:{add(){},remove(){},toggle(){}},clientWidth:320,clientHeight:320,scrollLeft:0,scrollTop:0,disabled:false,
+  setAttribute(k,v){this.attributes[k]=v},
+  getBoundingClientRect(){const width=id==='board'?320*(parseFloat(this.style['--board-width'])||100)/100:320;return {width,height:id==='turnPanel'?130:width,left:0,top:100}},
+  addEventListener(name,fn){listeners[id+':'+name]=fn}});
+const get=id=>{if(!elements.has(id))elements.set(id,mock(id));return elements.get(id)};
+const tabs=['players','owned','log'].map(key=>{const el=mock(key);el.dataset.mobileTab=key;return el});
+const mq={matches:true,addEventListener(name,fn){listeners.media=fn}};
+const sandbox={console,Math,Date,matchMedia:()=>mq,tileCenter:j=>j===10?[92,92]:[8,92],engine:{state:{}},P:()=>({pos:0}),document:{getElementById:get,querySelectorAll:()=>tabs,documentElement:get('root'),body:get('body'),addEventListener(){},fullscreenEnabled:false},window:{innerHeight:568,scrollY:0,addEventListener(){}}};
+vm.createContext(sandbox);vm.runInContext(fs.readFileSync('dist/mobile.js','utf8'),sandbox);
+const v=get('boardViewport'),b=get('board'), root=get('root');
+assert.equal(b.style['--board-width'],'100%');assert.equal(v.dataset.zoom,'1');assert.equal(root.style['--dock-height'],'130px');
+get('zoomIn').onclick();assert.equal(b.style['--board-width'],'150%');
+sandbox.window.SigaMobile.onRender(10);get('focusPlayer').onclick();assert.equal(b.style['--board-width'],'200%');assert(v.scrollLeft>0&&v.scrollTop>0);
+get('zoomReset').onclick();assert.equal(b.style['--board-width'],'100%');assert.equal(v.scrollLeft,0);assert.equal(v.scrollTop,0);
+tabs[2].onclick();assert.equal(get('gameSidebar').dataset.tab,'log');assert.equal(tabs[2].attributes['aria-pressed'],'true');
+let prevented=false;
+const start={touches:[{clientX:100,clientY:100},{clientX:200,clientY:100}],cancelable:true,preventDefault(){prevented=true}};
+listeners['boardViewport:touchstart'](start);
+listeners['boardViewport:touchmove']({...start,touches:[{clientX:50,clientY:100},{clientX:250,clientY:100}]});
+assert(prevented);assert.equal(b.style['--board-width'],'200%');
+listeners['boardViewport:touchend']({touches:[]});
+mq.matches=false;listeners.media();assert.equal(b.style['--board-width'],'100%');
+assert.equal(get('fullScreen').attributes['aria-label'],'Компактный вид');
+console.log('PASS: responsive overview, zoom, player focus, pinch, mobile tabs, desktop reset.');
