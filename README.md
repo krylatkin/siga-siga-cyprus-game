@@ -5,6 +5,8 @@ Static browser game. No runtime framework or backend. Serve the `dist` directory
 ## Документация
 
 - [Дорожная карта](ROADMAP.md) · [Дизайн игры, правила и экономика](GAME_DESIGN.md)
+- [Графика, камера и анимации](docs/GRAPHICS.md) · [Проект онлайн-партии](docs/MULTIPLAYER.md)
+- [Формат сохранений v1 и сценарии совместимости](docs/SAVE_FORMAT.md)
 - [Архитектура](ARCHITECTURE.md) · [Журнал решений](docs/DECISIONS.md)
 - [Карта проекта и тестов](docs/PROJECT_MAP.md) · [Инструкции для агентов](AGENTS.md)
 
