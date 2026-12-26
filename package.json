@@ -8,9 +8,9 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test:build": "node tests/test-siga-start.cjs --dir build && node tests/save-v1.cjs --dir build",
-    "test": "node tests/test-siga-start.cjs && node tests/themes.cjs && node tests/test-siga-v2.cjs && node tests/mobile.cjs && node tests/engine.cjs && node tests/developer.cjs && node tests/save-v1.cjs",
-    "check": "node --check src/game.js && node --check src/bootstrap.js && node --check src/themes.js && node --check src/mobile.js && node --check src/engine.js && node --check src/developer.js"
+    "test:build": "node --experimental-vm-modules tests/test-siga-start.mjs --dir build && node --experimental-vm-modules tests/save-v1.mjs --dir build",
+    "test": "node --experimental-vm-modules tests/test-siga-start.mjs && node --experimental-vm-modules tests/themes.mjs && node --experimental-vm-modules tests/test-siga-v2.mjs && node tests/mobile.cjs && node --experimental-strip-types tests/engine.mjs && node --experimental-vm-modules tests/developer.mjs && node --experimental-vm-modules tests/save-v1.mjs",
+    "check": "node --check src/game.js && node --check src/bootstrap.js && node --check src/themes.js && node --check src/mobile.js && node --check src/engine.mjs && node --check src/engine-browser.mjs && node --check src/developer.js"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

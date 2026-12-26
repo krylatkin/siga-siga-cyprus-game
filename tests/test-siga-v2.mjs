@@ -1,7 +1,7 @@
-const assert = require('node:assert/strict');
-const { loadAdapter } = require('./helpers/browser.cjs');
+import assert from 'node:assert/strict';
+import { loadAdapter } from './helpers/browser.cjs';
 let seed=20261225; const seededMath=Object.create(Math); seededMath.random=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296};
-const { engine: t, fresh, formatLog } = loadAdapter({ start: false, math: seededMath });
+const { engine: t, fresh, formatLog } = await loadAdapter({ start: false, math: seededMath });
 fresh([{name:'Human',bot:false,token:5},{name:'AI',bot:true,token:2}]);let s=t.state;assert.equal(s.players[0].token,5);assert.equal(s.players[1].token,2);
 assert.equal(t.actingBot(),false);t.advance();assert.equal(t.actingBot(),true);
 s.players[1].pos=1;t.land();assert.equal(s.phase,'buy');t.botAction();assert.equal(s.assets[1].owner,1);

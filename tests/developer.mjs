@@ -1,6 +1,6 @@
-const assert = require('node:assert/strict');
-const { loadAdapter } = require('./helpers/browser.cjs');
-const t = loadAdapter();
+import assert from 'node:assert/strict';
+import { loadAdapter } from './helpers/browser.cjs';
+const t = await loadAdapter();
 const { dev, storage, get } = t;
 get('#mode').value = 'local';
 get('#mode').onchange();

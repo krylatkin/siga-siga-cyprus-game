@@ -1,5 +1,5 @@
-const assert=require('node:assert/strict');
-const create=require('../src/engine.js');
+import assert from 'node:assert/strict';
+import { createGameEngine as create } from '../src/engine.mjs';
 const events=[];
 const a=create({random:()=>0.5,onEvent:e=>events.push(e)}),b=create({random:()=>0.5});
 a.fresh(['A','B']);b.fresh(['X','Y']);
@@ -17,4 +17,14 @@ a.debugScenario('card');assert.equal(a.state.phase,'card');a.applyCard();assert.
 const copy=JSON.parse(JSON.stringify(a.state));assert(b.restore(copy));assert.deepEqual(b.state,copy);assert(!b.restore({version:1,players:[]}));
 a.debugScenario('fresh');a.debugScenario('buy');a.buy();assert.equal(a.executeTrade(1,1,-1,0,100),'');assert.equal(a.state.assets[1].owner,1);
 assert.equal(a.debugBalance(0,-5),false);assert.equal(a.debugTeleport(0,40),false);assert.equal(a.roll([7,1]),false);
+// Fresh games shuffle both 16-card decks before consuming random values for a roll.
+let calls = 0;
+const seeded = create({random: () => ++calls === 32 ? 0.4 : 0});
+seeded.fresh(['A', 'B']);
+const expectedDeck = Array.from({length: 16}, (_, index) => (index + 1) % 16);
+assert.deepEqual(seeded.state.decks, {chance: expectedDeck, daily: expectedDeck});
+assert.equal(calls, 30);
+seeded.roll();
+assert.deepEqual(seeded.state.dice, [1, 3]);
+assert.equal(calls, 32);
 console.log('PASS: independent headless engines, deterministic dice, events, scenarios, trade and old save restore.');

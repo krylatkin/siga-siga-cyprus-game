@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s), money=n=>'€'+Number(n).toLocaleString('ru-RU'), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tokenNames=['Кот','Ослик','Халлуми','Фреддо','Фламинго','Оливка'], tokenColors=['#288a91','#b55330','#a77a17','#3974aa','#d35779','#657d33'];
 
-const engine=createGameEngine({onEvent:e=>{if(e.type==='sound')sfx(e.kind);if(e.type==='motion')recordMotion(e.player,e.from,e.to,e.distance)}});
+const engine=createGameEngine({themeConfig:SIGA_THEMES,onEvent:e=>{if(e.type==='sound')sfx(e.kind);if(e.type==='motion')recordMotion(e.player,e.from,e.to,e.distance)}});
 const {board,groups,themes,cardData,P,living,own,groupIds,complete,color,mortgage,redeem,rent,logKind,log,advance,settle,processQueue,sendJail,move,land,drawCard,applyCard,roll,buy,startAuction,auctionStep,bankrupt,stocks,buildOK,sellOK,mortgageOK,manager,manageAllowed,tradeable,actingIndex,actingBot,aiValue,reserve,botAction}=engine;
 const key='siga-siga-game-v1';
 let devSession=null;
