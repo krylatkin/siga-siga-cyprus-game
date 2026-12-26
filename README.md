@@ -20,6 +20,7 @@ Static browser game. No runtime framework or backend. Serve the `dist` directory
 
 - `dist/engine.js` — standalone rules, state, economy, cards and bot logic. `createGameEngine({random,onEvent,themeConfig})` creates an independent engine with injectable randomness and sound/motion events.
 - `dist/game.js` — browser adapter: rendering, controls, storage, sound and animations.
+- [dist/bootstrap.js](dist/bootstrap.js) — restores the game and preferences, binds controls and renders the first frame.
 - `dist/developer.js` — temporary test copy of a running game; no ordinary save writes, restores snapshot on exit. Use the Test button or Alt+Shift+D.
 - `dist/themes.js` — theme labels, venue names, art selection, event text. All economic and game rules are intentionally kept out of this file.
 - `dist/style.css` — layout and styling.

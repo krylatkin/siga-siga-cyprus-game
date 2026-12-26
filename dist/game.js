@@ -6,7 +6,6 @@ const engine=createGameEngine({onEvent:e=>{if(e.type==='sound')sfx(e.kind);if(e.
 const {board,groups,themes,cardData,P,living,own,groupIds,complete,color,mortgage,redeem,rent,logKind,log,advance,settle,processQueue,sendJail,move,land,drawCard,applyCard,roll,buy,startAuction,auctionStep,bankrupt,stocks,buildOK,sellOK,mortgageOK,manager,manageAllowed,tradeable,actingIndex,actingBot,aiValue,reserve,botAction}=engine;
 const key='siga-siga-game-v1';
 let devSession=null;
-try{engine.restore(JSON.parse(localStorage.getItem(key)),localStorage.getItem('siga-skin')||'classic')}catch{}
 function fresh(names){engine.fresh(names);render()}
 function applyTheme(key){engine.applyTheme(key)}
 function themeOptions(){return Object.entries(themes).map(([k,t])=>'<option value="'+k+'" '+(k===engine.skin?'selected':'')+'>'+esc(t.label)+'</option>').join('')}
@@ -87,7 +86,6 @@ $('#playersCount').textContent=living().length+' из '+engine.state.players.len
 function rules(){modal('<div class="head"><h2>Как играть</h2>'+closeBtn+'</div><p>Ваш остров, ваши правила… почти. Скупайте недвижимость, собирайте аренду и стройте виллы.</p><h3>Ход</h3><p>Бросьте 2 кубика, выполните действие клетки. Дубль — дополнительный бросок; три подряд отправляют в миграцию. Старт приносит €200.</p><h3>Собственность</h3><p>Свободную недвижимость купите или выставьте на аукцион. Чужая недвижимость приносит владельцу аренду. Соберите всю цветовую группу для двойной базовой аренды и строительства.</p><h3>Строительство и управление</h3><p>Стройте равномерно до 4 вилл, затем резорт. В управлении можно продать постройки за половину цены, заложить объект за 50% стоимости, выкупить его с комиссией 10% или обменять собственность.</p><h3>Миграция</h3><p>Заплатите €50, используйте карточку освобождения или выбросьте дубль. После третьей неудачной попытки оплата обязательна.</p><h3>Победа</h3><p>Если не можете заплатить, продайте постройки, заложите объекты или договоритесь о продаже. При невозможности погасить долг объявите банкротство. Последний оставшийся игрок побеждает.</p><p class="subtle">Партия сохраняется в этом браузере. Режим: 2–6 игроков за одним устройством, включая компьютерных соперников. Выбор фигурок — при создании партии.</p>')}
 /* Sound effects, animated movement and computer opponents. */
 let busy=false, botTimer=null, captureMotion=false, motions=[], audioCtx=null, soundOn=true, unlocked=false;
-try{soundOn=localStorage.getItem('siga-sound')!=='off'}catch{}
 function initSound(){
   const b=$('#soundBtn');function paint(){b.textContent=soundOn?'🔊 Звук':'🔇 Звук';b.setAttribute('aria-pressed',String(soundOn))}paint();
   document.addEventListener('pointerdown',unlockSound,{passive:true});document.addEventListener('keydown',unlockSound);
@@ -134,4 +132,3 @@ async function perform(fn,isRoll=false){if(busy)return;busy=true;clearTimeout(bo
   finally{captureMotion=false;busy=false;document.body.classList.remove('game-busy');render()}
 }
 function scheduleBot(){clearTimeout(botTimer);if(devSession||!engine.state||busy||engine.state.phase==='won'||!actingBot()||$('#dialog').open)return;botTimer=setTimeout(()=>{if(!busy&&engine.state&&actingBot()&&!$('#dialog').open)perform(botAction,engine.state.phase==='roll'&&!(P().jail&&(P().free>0||P().wait>=1&&P().cash>reserve(engine.state.cur)+50)))},650)}
-$('#newBtn').onclick=setup;$('#themeSelect').innerHTML=themeOptions();$('#themeSelect').onchange=()=>{if(!switchTheme($('#themeSelect').value))$('#themeSelect').value=engine.skin};$('#rulesBtn').onclick=()=>{if(!busy)rules()};$('#manageBtn').onclick=()=>{if(!busy&&!actingBot())openManage()};$('#dialog').addEventListener('cancel',e=>{if(!engine.state)e.preventDefault()});$('#dialog').addEventListener('close',()=>{$('#dialog').classList.remove('setup-dialog');scheduleBot()});initSound();render();if(!engine.state)setup();

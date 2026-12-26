@@ -1,58 +1,45 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const vm = require('node:vm');
+const { loadAdapter } = require('./helpers/browser.cjs');
 
 const key = 'siga-siga-game-v1';
-const scripts = ['themes', 'engine', 'game', 'developer'].map(name =>
-  new vm.Script(fs.readFileSync(`dist/${name}.js`, 'utf8'), { filename: name + '.js' })
-);
+const actionButtons = { roll: 'roll', auction: 'pass', debt: 'debtManage', card: 'card', end: 'next' };
 
-function element() {
-  return {
-    style: {}, dataset: {}, open: false,
-    classList: { add() {}, remove() {}, toggle() {} },
-    append() {}, remove() {}, setAttribute() {}, addEventListener() {},
-    querySelectorAll: () => [],
-    showModal() { this.open = true; },
-    close() { this.open = false; }
-  };
-}
-
-// A reload keeps only localStorage. Run the full startup code, including render().
 function load(storage) {
-  const elements = new Map();
-  function get(selector) {
-    if (!elements.has(selector)) elements.set(selector, element());
-    return elements.get(selector);
-  }
-  const timers = new Set();
-  const context = vm.createContext({
-    console, window: {},
-    setTimeout(callback) { timers.add(callback); return callback; },
-    clearTimeout(callback) { timers.delete(callback); },
-    document: {
-      body: element(), querySelector: get, querySelectorAll: () => [],
-      createElement: element, addEventListener() {}
-    },
-    localStorage: {
-      getItem: k => storage.get(k) ?? null,
-      setItem: (k, value) => storage.set(k, value)
-    }
-  });
   const expected = JSON.parse(storage.get(key));
-  for (const script of scripts) script.runInContext(context);
-  const { engine, render, switchTheme } = vm.runInContext('({engine, render, switchTheme})', context);
+  const game = loadAdapter({ storage });
+  const { engine, get, render, timers } = game;
   const snapshot = () => JSON.parse(JSON.stringify(engine.state));
   function unchanged(before) {
     assert.deepEqual(snapshot(), before);
     assert.deepEqual(JSON.parse(storage.get(key)), before);
   }
+  // Check startup before a manual render can repair a missing first frame or timer.
   unchanged(expected);
+  const action = get('#action');
+  assert.ok(action.innerHTML.includes(expected.message), 'Missing restored message on first render');
+  if (engine.actingBot()) {
+    assert.ok(action.innerHTML.includes(expected.players[engine.actingIndex()].name + ' думает'));
+    assert.equal(get('#pass'), null);
+  } else {
+    const id = actionButtons[expected.phase];
+    const button = action.querySelector('#' + id);
+    assert.ok(button, 'Missing button on first render: ' + id);
+    assert.equal(button.tagName, 'BUTTON');
+    assert.equal(button.disabled, false);
+    assert.equal(typeof button.onclick, 'function', 'Missing handler on first render: ' + id);
+  }
+  const timerCount = engine.actingBot() ? 1 : 0;
+  assert.equal(timers.size, timerCount, 'Unexpected timer count at startup');
   render();
   unchanged(expected);
-  assert.equal(timers.size, engine.actingBot() ? 1 : 0);
+  assert.equal(timers.size, timerCount, 'Unexpected timer count after another render');
   return {
-    timers, engine, get, storage, snapshot, switchTheme, dev: context.window.SigaDeveloper,
+    ...game, snapshot, unchanged,
+    reload() {
+      assert.deepEqual(JSON.parse(storage.get(key)), snapshot(), 'Action was not saved');
+      return load(storage);
+    },
     resume(action) {
       action(engine);
       const result = snapshot();
@@ -63,10 +50,25 @@ function load(storage) {
   };
 }
 
-function fixture(name, skin) {
+function clickPass(game) {
+  const panel = game.get('#action');
+  assert.match(panel.innerHTML, />\s*Пас\s*<\/button>/);
+  const button = panel.querySelector('#pass');
+  assert.ok(button, 'Missing Pass button');
+  assert.equal(button.disabled, false);
+  assert.equal(typeof button.onclick, 'function', 'Missing Pass button handler');
+  button.onclick();
+  assert.equal(game.engine.state.phase, 'end');
+}
+
+function fixtureStorage(name, skin) {
   const storage = new Map([[key, fs.readFileSync(`tests/fixtures/v1/${name}.json`, 'utf8')]]);
   if (skin) storage.set('siga-skin', skin);
-  return load(storage);
+  return storage;
+}
+
+function fixture(name, skin) {
+  return load(fixtureStorage(name, skin));
 }
 
 function check(game, phase, actor, balances) {
@@ -74,6 +76,15 @@ function check(game, phase, actor, balances) {
   assert.equal(state.phase, phase);
   assert.equal(game.engine.actingIndex(), actor);
   assert.deepEqual(state.players.map(p => p.cash), balances);
+}
+
+{
+  const storage = fixtureStorage('auction');
+  const { engine, get, timers } = loadAdapter({ storage, start: false });
+  assert.equal(engine.state, null);
+  assert.equal(get('#newBtn').onclick, undefined);
+  assert.equal(get('#action').innerHTML, '');
+  assert.equal(timers.size, 0);
 }
 
 {
@@ -104,7 +115,9 @@ function check(game, phase, actor, balances) {
   assert.equal(game.snapshot().cur, 0);
   assert.deepEqual(game.snapshot().auction, { j: 4, active: [0, 1], bid: 10, leader: 0, turn: 1 });
   assert.equal(game.snapshot().assets[4].owner, null);
-  const sold = game.resume(e => e.auctionStep(0));
+  clickPass(game);
+  // Reload without calling render(): only the handler can have saved the sale.
+  const sold = game.reload();
   check(sold, 'end', 0, [1590, 1600]);
   assert.equal(sold.snapshot().auction, null);
   assert.equal(sold.snapshot().assets[4].owner, 0);
@@ -149,7 +162,8 @@ function check(game, phase, actor, balances) {
   const saved = game.storage.get(key);
   game.dev.enter();
   assert.ok(game.dev.isActive());
-  game.engine.auctionStep(0);
+  game.get('#closeDialog').onclick();
+  clickPass(game);
   game.engine.debugBalance(0, 5);
   game.switchTheme('coffee');
   check(game, 'end', 0, [5, 1600]);
@@ -162,25 +176,49 @@ function check(game, phase, actor, balances) {
   assert.equal(game.engine.skin, 'food');
   const restored = load(game.storage);
   assert.deepEqual(restored.snapshot(), original);
-  check(restored.resume(e => e.auctionStep(0)), 'end', 0, [1590, 1600]);
+  clickPass(restored);
+  check(restored.reload(), 'end', 0, [1590, 1600]);
 }
 
-{
-  // A second render must replace the scheduled bid, even after a reload.
-  const state = fixture('auction').snapshot();
+for (const pause of [false, true]) {
+  const storage = fixtureStorage('auction');
+  const state = JSON.parse(storage.get(key));
   state.players[1].bot = true;
-  const game = load(new Map([[key, JSON.stringify(state)]]));
+  storage.set(key, JSON.stringify(state));
+  const game = load(storage);
   assert.equal(game.timers.size, 1);
+
+  if (pause) {
+    const [pending] = game.timers;
+    game.get('#rulesBtn').onclick();
+    assert.ok(game.get('#dialog').open);
+    assert.equal(game.timers.size, 0, 'Opening rules must cancel the pending bid');
+    pending.callback(); // Even a callback already queued must respect the dialog.
+    game.render();
+    game.unchanged(state);
+    assert.equal(game.timers.size, 0, 'No bot timer while rules are open');
+
+    game.get('#closeDialog').onclick();
+    assert.ok(!game.get('#dialog').open);
+    assert.equal(game.timers.size, 1, 'Closing rules must resume the bot');
+    game.render();
+    game.unchanged(state);
+    assert.equal(game.timers.size, 1, 'Rendering twice must not queue a second bid');
+  }
+
   const [bid] = game.timers;
   game.timers.delete(bid);
-  bid();
+  bid.callback();
   assert.equal(game.timers.size, 0);
-  const raised = load(game.storage);
+  const raised = game.reload();
   check(raised, 'auction', 0, [1600, 1600]);
-  assert.equal(raised.snapshot().auction.bid, 15);
-  assert.equal(raised.snapshot().auction.leader, 1);
-  assert.equal(raised.snapshot().log.length, state.log.length + 1);
-  check(raised.resume(e => e.auctionStep(0)), 'end', 0, [1600, 1585]);
+  const { auction, log } = raised.snapshot();
+  assert.deepEqual(auction, { ...state.auction, bid: 15, leader: 1, turn: 0 });
+  assert.deepEqual(log, [{ text: 'Борис предлагает €15', kind: 'auction' }, ...state.log]);
+  clickPass(raised);
+  const sold = raised.reload();
+  check(sold, 'end', 0, [1600, 1585]);
+  assert.equal(sold.snapshot().assets[4].owner, 1);
 }
 
-console.log('PASS: fixed v1 saves, legacy log, rent, auction, queued debts, card and developer isolation across reloads.');
+console.log('PASS: v1 startup, legacy log, rent, Pass handler, bot pause and single bid, queued debts, card and developer isolation across reloads.');
