@@ -1,13 +1,13 @@
 # СИГА-СИГА
 
-Локальная браузерная игра без игрового сервера. Для запуска исходной версии достаточно раздать `dist/` по HTTP. Для разработки и сборки установи Node.js 22.12+ и выполни команды из корня проекта.
+Локальная браузерная игра без игрового сервера. Для разработки и сборки установи Node.js 22.12+ и выполни команды из корня проекта.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Команда `npm run build` создаёт статическую версию в `build/`. Для проверки запусти `npm run test:build` и открой игру по [инструкции для сборки](DEVELOPMENT.md#сборка-и-проверка). **Исходники находятся в `dist/`.**
+Команда `npm run build` создаёт статическую версию в `build/`. Для проверки запусти `npm run test:build` и открой игру по [инструкции для сборки](DEVELOPMENT.md#сборка-и-проверка). **Исходники находятся в `src/`.**
 
 ## Документация
 
@@ -26,16 +26,17 @@ npm run dev
 
 ## Project structure
 
-- `dist/engine.js` — standalone rules, state, economy, cards and bot logic. `createGameEngine({random,onEvent,themeConfig})` creates an independent engine with injectable randomness and sound/motion events.
-- `dist/game.js` — browser adapter: rendering, controls, storage, sound and animations.
-- [dist/bootstrap.js](dist/bootstrap.js) — restores the game and preferences, binds controls and renders the first frame.
-- `dist/developer.js` — temporary test copy of a running game; no ordinary save writes, restores snapshot on exit. Use the Test button or Alt+Shift+D.
-- `dist/themes.js` — theme labels, venue names, art selection, event text. All economic and game rules are intentionally kept out of this file.
-- `dist/style.css` — layout and styling.
-- `dist/assets/` — illustrations.
+- `src/engine.mjs` — standalone rules, state, economy, cards and bot logic. `createGameEngine({random,onEvent,themeConfig})` creates an independent engine with injectable randomness and sound/motion events.
+- `src/engine/random.mts` handles dice rolls and deck shuffling. `src/engine-browser.mjs` connects the engine to Classic.
+- `src/game.js` — browser adapter: rendering, controls, storage, sound and animations.
+- [src/bootstrap.js](src/bootstrap.js) — restores the game and preferences, binds controls and renders the first frame.
+- `src/developer.js` — temporary test copy of a running game; no ordinary save writes, restores snapshot on exit. Use the Test button or Alt+Shift+D.
+- `src/themes.js` — theme labels, venue names, art selection, event text. All economic and game rules are intentionally kept out of this file.
+- `src/style.css` — layout and styling.
+- `src/assets/` — illustrations.
  
 Theme configs contain exactly 22 property names in board order. The stable board index is the identity of each property, not the label. Switching themes changes labels and presentation only. The save format remains version 1 and adds an optional `skin` field. Existing logs retain the historic names. The themed illustrations are generic, not venue photographs.
  
-- `dist/mobile.js` and `dist/mobile.css` — responsive board camera, zoom, mobile panels and action dock. The viewport never changes the game state.
+- `src/mobile.js` and `src/mobile.css` — responsive board camera, zoom, mobile panels and action dock. The viewport never changes the game state.
 
 The engine can be run in Node without DOM or storage, and the same test suite checks the browser adapter. Save schema version remains 1.
