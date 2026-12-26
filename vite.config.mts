@@ -2,7 +2,7 @@ import { lstatSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
-const root = resolve(import.meta.dirname, 'dist');
+const root = resolve(import.meta.dirname, 'src');
 const outDir = resolve(import.meta.dirname, 'build');
 
 export default defineConfig({
@@ -11,7 +11,7 @@ export default defineConfig({
   publicDir: false,
   // Vite считает URL с ?v= неизменяемыми, хотя при разработке файлы меняются.
   server: { headers: { 'Cache-Control': 'no-cache' } },
-  build: { outDir, emptyOutDir: true },
+  build: { outDir, emptyOutDir: true, modulePreload: { polyfill: false } },
   plugins: [{
     name: 'classic-scripts',
     apply: 'build',
@@ -24,8 +24,8 @@ export default defineConfig({
     },
     transform(html, id) {
       if (!id.endsWith('/index.html')) return;
-      // Общая область видимости требует отдельных скриптов в исходном порядке.
-      const script = /<script\s+src\s*=\s*["'](?:\.\/)?([\w-]+\.js)(?:[?#][^"']*)?["']/gi;
+      // Отложенные Classic-скрипты выполняются после модуля движка в порядке HTML.
+      const script = /<script\s+defer\s+src\s*=\s*["'](?:\.\/)?([\w-]+\.js)(?:[?#][^"']*)?["']/gi;
       return html.replace(script, (tag, fileName: string) => {
         const path = resolve(root, fileName);
         this.addWatchFile(path);

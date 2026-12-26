@@ -1,6 +1,7 @@
 /* Game engine: no DOM, storage, timers, audio or rendering. Each instance has its own state, board and random source. */
-'use strict';
-function createGameEngine({random=Math.random, onEvent=()=>{}, themeConfig=typeof SIGA_THEMES==='undefined'?{classic:{label:'Кипр · классика'}}:SIGA_THEMES}={}){
+import { createRandomActions } from './engine/random.mts';
+
+export function createGameEngine({random=Math.random, onEvent=()=>{}, themeConfig={classic:{label:'Кипр · классика'}}}={}){
   let S=null;
   const money=n=>'€'+Number(n).toLocaleString('ru-RU');
   const emit=e=>onEvent(e);
@@ -11,8 +12,7 @@ const cards={
  chance:[['IT-компания','Стартап в Лимасоле взлетел. Получи €150.','cash',150],['Не хватает бумажки','Отправляйся в миграционный офис.','jail'],['Знакомый знакомого','Сохрани карточку освобождения.','free'],['Кофейный перерыв','Передвинься на 3 клетки вперёд.','move',3],['Неправильный поворот','Вернись на 3 клетки назад.','move',-3],['Срочный перелёт','Перейди к ближайшему аэропорту.','airport'],['Купил яхту','Перейди на Limassol Marina.','goto',36],['Сегодня не работаем','Перейди на Бесплатный пляж.','goto',10],['День зарплаты','Перейди на Старт и получи €200.','goto',0],['Камера на перекрёстке','Заплати штраф €50.','cash',-50],['Мастер наконец приехал','Заплати €25 за виллу и €100 за резорт.','repair',25,100],['Урожай коммандарии','Получи €100.','cash',100],['Солнечные панели','Получи €80.','cash',80],['Инвесторы приехали','Получи по €25 от каждого игрока.','each',25],['Подорожал бензин','Заплати €40.','cash',-40],['Экскурсия по деревням','Перейди на Омодос.','goto',2]],
  daily:[['Кондиционер работал всё лето','Заплати €150.','cash',-150],['Кот усыновил тебя','Заплати ветеринару €30.','cash',-30],['Сувлаки на всю компанию','Заплати €40.','cash',-40],['Кипрская свадьба','Положи €100 в конверт.','cash',-100],['Ты случайно сказал, что айтишник','Аренда выросла. Заплати €100.','cash',-100],['Pink Slip одобрен','Получи €50.','cash',50],['Сосед подарил лимоны','Получи €10.','cash',10],['Возврат налогов','Получи €100.','cash',100],['День рождения','Каждый игрок подарит тебе €20.','each',20],['Нашёл бесплатную парковку','Получи €20.','cash',20],['Наполнил бассейн','Заплати €60.','cash',-60],['Тринадцатая зарплата','Получи €120.','cash',120],['Ремонт по-кипрски','Заплати €20 за виллу и €80 за резорт.','repair',20,80],['Продажа халлуми','Получи €75.','cash',75],['Сезон туристов','Получи €20 за виллу и €80 за резорт.','reward',20,80],['Скидка за наличные','Получи €50.','cash',50]]
 };
-const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const diceRoll=()=>1+Math.floor(random()*6);
+const {shuffle, diceRoll}=createRandomActions(random);
 const themes=themeConfig;
 const baseNames=board.map(b=>b.n);
 let skin='classic';
@@ -130,4 +130,3 @@ function debugScenario(name){
 }
 return {get state(){return S},set state(v){restore(v,skin)},get skin(){return skin},board,groups,cards,themes,restore,fresh,applyTheme,switchTheme,cardData,P,living,own,groupIds,complete,color,mortgage,redeem,rent,logKind,log,cash,endCheck,advance,finishMove,settle,processQueue,sendJail,move,goto,land,drawCard,applyCard,roll,buy,startAuction,auctionStep,bankrupt,stocks,buildOK,sellOK,mortgageOK,manager,manageAllowed,manageAction,tradeable,executeTrade,release,useFree,actingIndex,actingBot,aiValue,reserve,botAction,debugReady,debugBalance,debugTeleport,debugScenario};
 }
-if(typeof module!=='undefined'&&module.exports)module.exports=createGameEngine;

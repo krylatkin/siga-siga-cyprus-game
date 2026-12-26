@@ -1,15 +1,15 @@
-const assert = require('node:assert/strict');
-const { loadAdapter } = require('./helpers/browser.cjs');
+import assert from 'node:assert/strict';
+import { loadAdapter } from './helpers/browser.cjs';
 
 for (const preference of ['off', 'on']) {
   const storage = new Map([['siga-sound', preference]]);
-  const button = loadAdapter({ storage }).get('#soundBtn');
+  const button = (await loadAdapter({ storage })).get('#soundBtn');
   assert.equal(button.getAttribute('aria-pressed'), String(preference === 'on'));
   assert.ok(button.textContent.includes(preference === 'on' ? '🔊' : '🔇'));
   assert.equal(storage.get('siga-sound'), preference);
 }
 
-const { engine, get, storage } = loadAdapter();
+const { engine, get, storage } = await loadAdapter();
 assert(get('#dialog').open);get('#startGame').onclick();
 assert.equal(engine.state.players.length,2);assert.equal(engine.state.players[0].cash,1600);assert.equal(engine.state.players[1].cash,1600);assert.equal(engine.state.phase,'roll');assert(!get('#dialog').open);assert(JSON.parse(storage.get('siga-siga-game-v1')).players[0].cash===1600);
 engine.state.players[0].cash=123;engine.state.assets[1].owner=0;

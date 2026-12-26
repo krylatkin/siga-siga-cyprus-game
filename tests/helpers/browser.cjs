@@ -5,18 +5,21 @@ const { parseArgs } = require('node:util');
 const vm = require('node:vm');
 
 const { values } = parseArgs({ options: { dir: { type: 'string' } } });
-const dir = values.dir ?? path.resolve(__dirname, '../../dist');
-assert.ok(dir.trim(), 'Expected a directory after --dir');
+const dir = path.resolve(values.dir ?? path.join(__dirname, '../../src'));
+assert.ok(values.dir === undefined || values.dir.trim(), 'Expected a directory after --dir');
 const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
 
-// The VM models classic scripts loaded synchronously at the end of the page.
-const tags = [...html.matchAll(/<script\b[\s\S]*?<\/script\s*>/gi)];
-const files = tags.map(([tag]) => {
-  const src = tag.match(/^<script\s+src\s*=\s*(["'])([^"']+)\1\s*>\s*<\/script\s*>$/i);
-  assert.ok(src, 'Expected a plain external script in index.html: ' + tag);
-  return src[2].replace(/^\.\//, '').split(/[?#]/)[0];
+// The module in the head runs before the deferred Classic scripts.
+const tags = [...html.matchAll(/<script\b[\s\S]*?<\/script\s*>/gi)].map(([tag]) => tag);
+const entry = tags.shift()?.match(/^<script\s+type="module"(?:\s+crossorigin)?\s+src="\.\/([^"]+)"\s*>\s*<\/script\s*>$/i);
+assert.ok(entry, 'Expected the engine module before the Classic scripts');
+assert.match(entry[1], /^(?:engine-browser\.mjs|assets\/index-[\w-]+\.js)$/);
+const files = tags.map(tag => {
+  const src = tag.match(/^<script\s+defer\s+src="(?:\.\/)?([\w-]+\.js)(?:[?#][^"]*)?"\s*>\s*<\/script\s*>$/i);
+  assert.ok(src, 'Expected a deferred Classic script in index.html: ' + tag);
+  return src[1];
 });
-assert.deepEqual(files, ['themes.js', 'engine.js', 'game.js', 'bootstrap.js', 'mobile.js', 'developer.js'],
+assert.deepEqual(files, ['themes.js', 'game.js', 'bootstrap.js', 'mobile.js', 'developer.js'],
   'Unexpected script order in index.html');
 const scripts = files.map(file => {
   const filename = path.join(dir, file);
@@ -25,6 +28,24 @@ const scripts = files.map(file => {
 const startupIndex = files.indexOf('bootstrap.js');
 const adapter = scripts.slice(0, startupIndex);
 const startup = scripts.slice(startupIndex);
+
+async function evaluateModule(context) {
+  async function loadModule(filename) {
+    let source = fs.readFileSync(filename, 'utf8');
+    if (filename.endsWith('.mts')) {
+      const { transformWithOxc } = await import('vite');
+      source = (await transformWithOxc(source, filename)).code;
+    }
+    return new vm.SourceTextModule(source, { context, identifier: filename });
+  }
+
+  const module = await loadModule(path.join(dir, entry[1]));
+  await module.link((specifier, referencingModule) => {
+    assert.match(specifier, /^\.\.?\//, 'Expected a relative browser import');
+    return loadModule(path.resolve(path.dirname(referencingModule.identifier), specifier));
+  });
+  await module.evaluate();
+}
 
 function createDocument() {
   const elements = new Map();
@@ -68,7 +89,7 @@ function createDocument() {
     };
   }
   const body = element();
-  body.innerHTML = html.slice(0, tags[startupIndex].index);
+  body.innerHTML = html;
   return {
     body, documentElement: element(), createElement: element, addEventListener() {},
     getElementById: id => elements.get(id) ?? null,
@@ -78,7 +99,7 @@ function createDocument() {
 }
 
 // A reload shares only the supplied storage. Simulations skip startup and rendering.
-function loadAdapter({ storage = new Map(), math = Math, start = true } = {}) {
+async function loadAdapter({ storage = new Map(), math = Math, start = true } = {}) {
   const document = createDocument();
   const timers = new Set();
   const context = vm.createContext({
@@ -98,6 +119,7 @@ function loadAdapter({ storage = new Map(), math = Math, start = true } = {}) {
     confirm() { throw new Error('Native confirm unavailable'); },
     alert() { throw new Error('Native alert unavailable'); }
   });
+  await evaluateModule(context);
   for (const script of adapter) script.runInContext(context);
   if (start) {
     for (const script of startup) script.runInContext(context);

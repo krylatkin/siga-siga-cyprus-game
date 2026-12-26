@@ -1,6 +1,6 @@
-const assert = require('node:assert/strict');
-const { loadAdapter } = require('./helpers/browser.cjs');
-const { engine: t, fresh, switchTheme } = loadAdapter({ start: false });
+import assert from 'node:assert/strict';
+import { loadAdapter } from './helpers/browser.cjs';
+const { engine: t, fresh, switchTheme } = await loadAdapter({ start: false });
 fresh(['Alice','Bob']);
 const s=t.state;s.players[0].cash=741;s.players[0].pos=1;s.assets[1].owner=0;s.assets[1].level=2;s.assets[2].mortgage=true;s.assets[2].owner=1;s.dice=[4,5];s.phase='auction';s.auction={j:36,bid:200,leader:0,turn:1,active:[0,1]};
 const numeric=JSON.stringify(t.board.map(({n,...b})=>b)), original=t.board.map(b=>b.n).join('|'), unchanged=JSON.stringify([s.players,s.assets,s.dice,s.decks,s.auction]), baseRent=t.rent(1);

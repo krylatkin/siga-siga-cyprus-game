@@ -1,13 +1,13 @@
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { loadAdapter } = require('./helpers/browser.cjs');
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { loadAdapter } from './helpers/browser.cjs';
 
 const key = 'siga-siga-game-v1';
 const actionButtons = { roll: 'roll', auction: 'pass', debt: 'debtManage', card: 'card', end: 'next' };
 
-function load(storage) {
+async function load(storage) {
   const expected = JSON.parse(storage.get(key));
-  const game = loadAdapter({ storage });
+  const game = await loadAdapter({ storage });
   const { engine, get, render, timers } = game;
   const snapshot = () => JSON.parse(JSON.stringify(engine.state));
   function unchanged(before) {
@@ -80,7 +80,7 @@ function check(game, phase, actor, balances) {
 
 {
   const storage = fixtureStorage('auction');
-  const { engine, get, timers } = loadAdapter({ storage, start: false });
+  const { engine, get, timers } = await loadAdapter({ storage, start: false });
   assert.equal(engine.state, null);
   assert.equal(get('#newBtn').onclick, undefined);
   assert.equal(get('#action').innerHTML, '');
@@ -88,8 +88,8 @@ function check(game, phase, actor, balances) {
 }
 
 {
-  assert.equal(fixture('legacy').engine.skin, 'classic');
-  const game = fixture('legacy', 'food');
+  assert.equal((await fixture('legacy')).engine.skin, 'classic');
+  const game = await fixture('legacy', 'food');
   const before = game.snapshot();
   assert.equal(Object.hasOwn(before, 'skin'), false);
   assert.equal(game.engine.skin, 'food');
@@ -98,18 +98,18 @@ function check(game, phase, actor, balances) {
   check(game, 'roll', 1, [1500, 1600]);
   assert.equal(before.assets[4].owner, 0);
   assert.deepEqual(before.players.map(p => p.pos), [4, 0]);
-  const paid = game.resume(e => e.roll([1, 3]));
+  const paid = await game.resume(e => e.roll([1, 3]));
   check(paid, 'end', 1, [1515, 1585]);
   assert.equal(paid.engine.P().pos, 4);
   assert.deepEqual(paid.snapshot().log.slice(3), before.log);
-  const next = paid.resume(e => e.advance());
+  const next = await paid.resume(e => e.advance());
   check(next, 'roll', 0, [1515, 1585]);
   assert.equal(next.snapshot().turn, 3);
   assert.equal(next.snapshot().round, 2);
 }
 
 {
-  const game = fixture('auction', 'night');
+  const game = await fixture('auction', 'night');
   check(game, 'auction', 1, [1600, 1600]);
   assert.equal(game.engine.skin, 'food');
   assert.equal(game.snapshot().cur, 0);
@@ -117,47 +117,47 @@ function check(game, phase, actor, balances) {
   assert.equal(game.snapshot().assets[4].owner, null);
   clickPass(game);
   // Reload without calling render(): only the handler can have saved the sale.
-  const sold = game.reload();
+  const sold = await game.reload();
   check(sold, 'end', 0, [1590, 1600]);
   assert.equal(sold.snapshot().auction, null);
   assert.equal(sold.snapshot().assets[4].owner, 0);
-  check(sold.resume(e => e.advance()), 'roll', 1, [1590, 1600]);
+  check(await sold.resume(e => e.advance()), 'roll', 1, [1590, 1600]);
 }
 
 {
   // Boris has paid already. Each remaining debtor must raise cash separately.
-  const game = fixture('debt');
+  const game = await fixture('debt');
   check(game, 'debt', 2, [1625, 1575, 5, 0]);
   const before = game.snapshot();
   assert.equal(before.after, 'finish');
   assert.deepEqual(before.queue.map(d => [d.from, d.to, d.amount]), [[2, 0, 25], [3, 0, 25]]);
-  const second = game.resume(e => e.manageAction('mortgage', 1));
+  const second = await game.resume(e => e.manageAction('mortgage', 1));
   check(second, 'debt', 3, [1650, 1575, 10, 0]);
   assert.deepEqual(second.snapshot().queue, before.queue.slice(1));
   assert.equal(second.snapshot().after, 'finish');
-  const done = second.resume(e => e.manageAction('mortgage', 2));
+  const done = await second.resume(e => e.manageAction('mortgage', 2));
   check(done, 'end', 0, [1675, 1575, 10, 15]);
   assert.deepEqual(done.snapshot().queue, []);
   assert.equal(done.snapshot().after, null);
   assert.deepEqual(done.snapshot().assets.slice(1, 3).map(a => a.mortgage), [true, true]);
-  check(done.resume(e => e.advance()), 'roll', 1, [1675, 1575, 10, 15]);
+  check(await done.resume(e => e.advance()), 'roll', 1, [1675, 1575, 10, 15]);
 }
 
 {
-  const game = fixture('card');
+  const game = await fixture('card');
   check(game, 'card', 0, [1600, 1600]);
   const { draw, decks } = game.snapshot();
   assert.deepEqual(draw, { deck: 'daily', idx: 5 });
   assert.match(game.get('#action').innerHTML, /Pink Slip одобрен/);
-  const done = game.resume(e => e.applyCard());
+  const done = await game.resume(e => e.applyCard());
   check(done, 'end', 0, [1650, 1600]);
   assert.equal(done.snapshot().draw, null);
   assert.deepEqual(done.snapshot().decks, { chance: decks.chance, daily: [...decks.daily, 5] });
-  check(done.resume(e => e.advance()), 'roll', 1, [1650, 1600]);
+  check(await done.resume(e => e.advance()), 'roll', 1, [1650, 1600]);
 }
 
 {
-  const game = fixture('auction', 'night');
+  const game = await fixture('auction', 'night');
   const original = game.snapshot();
   const saved = game.storage.get(key);
   game.dev.enter();
@@ -174,10 +174,10 @@ function check(game, phase, actor, balances) {
   assert.ok(!game.dev.isActive());
   assert.deepEqual(game.snapshot(), original);
   assert.equal(game.engine.skin, 'food');
-  const restored = load(game.storage);
+  const restored = await load(game.storage);
   assert.deepEqual(restored.snapshot(), original);
   clickPass(restored);
-  check(restored.reload(), 'end', 0, [1590, 1600]);
+  check(await restored.reload(), 'end', 0, [1590, 1600]);
 }
 
 for (const pause of [null, 'button', 'close']) {
@@ -185,7 +185,7 @@ for (const pause of [null, 'button', 'close']) {
   const state = JSON.parse(storage.get(key));
   state.players[1].bot = true;
   storage.set(key, JSON.stringify(state));
-  const game = load(storage);
+  const game = await load(storage);
   assert.equal(game.timers.size, 1);
 
   if (pause) {
@@ -215,13 +215,13 @@ for (const pause of [null, 'button', 'close']) {
   game.timers.delete(bid);
   bid.callback();
   assert.equal(game.timers.size, 0);
-  const raised = game.reload();
+  const raised = await game.reload();
   check(raised, 'auction', 0, [1600, 1600]);
   const { auction, log } = raised.snapshot();
   assert.deepEqual(auction, { ...state.auction, bid: 15, leader: 1, turn: 0 });
   assert.deepEqual(log, [{ text: 'Борис предлагает €15', kind: 'auction' }, ...state.log]);
   clickPass(raised);
-  const sold = raised.reload();
+  const sold = await raised.reload();
   check(sold, 'end', 0, [1600, 1585]);
   assert.equal(sold.snapshot().assets[4].owner, 1);
 }
