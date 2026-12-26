@@ -5,7 +5,7 @@ const { parseArgs } = require('node:util');
 const vm = require('node:vm');
 
 const { values } = parseArgs({ options: { dir: { type: 'string' } } });
-const dir = values.dir ?? path.resolve(__dirname, '../../dist');
+const dir = values.dir ?? path.resolve(__dirname, '../../src');
 assert.ok(dir.trim(), 'Expected a directory after --dir');
 const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
 

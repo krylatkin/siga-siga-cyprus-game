@@ -8,7 +8,7 @@ const get=id=>{if(!elements.has(id))elements.set(id,mock(id));return elements.ge
 const tabs=['players','owned','log'].map(key=>{const el=mock(key);el.dataset.mobileTab=key;return el});
 const mq={matches:true,addEventListener(name,fn){listeners.media=fn}};
 const sandbox={console,Math,Date,matchMedia:()=>mq,tileCenter:j=>j===10?[92,92]:[8,92],engine:{state:{}},P:()=>({pos:0}),document:{getElementById:get,querySelectorAll:()=>tabs,documentElement:get('root'),body:get('body'),addEventListener(){},fullscreenEnabled:false},window:{innerHeight:568,scrollY:0,addEventListener(){}}};
-vm.createContext(sandbox);vm.runInContext(fs.readFileSync('dist/mobile.js','utf8'),sandbox);
+vm.createContext(sandbox);vm.runInContext(fs.readFileSync('src/mobile.js','utf8'),sandbox);
 const v=get('boardViewport'),b=get('board'), root=get('root');
 assert.equal(b.style['--board-width'],'100%');assert.equal(v.dataset.zoom,'1');assert.equal(root.style['--dock-height'],'130px');
 get('zoomIn').onclick();assert.equal(b.style['--board-width'],'150%');

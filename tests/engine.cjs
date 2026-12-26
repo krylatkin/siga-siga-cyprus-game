@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const create=require('../dist/engine.js');
+const create=require('../src/engine.js');
 const events=[];
 const a=create({random:()=>0.5,onEvent:e=>events.push(e)}),b=create({random:()=>0.5});
 a.fresh(['A','B']);b.fresh(['X','Y']);

@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test:build": "node tests/test-siga-start.cjs --dir build && node tests/save-v1.cjs --dir build",
     "test": "node tests/test-siga-start.cjs && node tests/themes.cjs && node tests/test-siga-v2.cjs && node tests/mobile.cjs && node tests/engine.cjs && node tests/developer.cjs && node tests/save-v1.cjs",
-    "check": "node --check dist/game.js && node --check dist/bootstrap.js && node --check dist/themes.js && node --check dist/mobile.js && node --check dist/engine.js && node --check dist/developer.js"
+    "check": "node --check src/game.js && node --check src/bootstrap.js && node --check src/themes.js && node --check src/mobile.js && node --check src/engine.js && node --check src/developer.js"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
