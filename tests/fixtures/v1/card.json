@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "skin": "classic",
+  "players": [
+    {
+      "name": "Анна",
+      "token": 0,
+      "bot": false,
+      "cash": 1600,
+      "pos": 9,
+      "jail": false,
+      "wait": 0,
+      "free": 0,
+      "dead": false
+    },
+    {
+      "name": "Борис",
+      "token": 1,
+      "bot": false,
+      "cash": 1600,
+      "pos": 0,
+      "jail": false,
+      "wait": 0,
+      "free": 0,
+      "dead": false
+    }
+  ],
+  "assets": [
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false}
+  ],
+  "cur": 0,
+  "phase": "card",
+  "dice": [
+    4,
+    5
+  ],
+  "double": 0,
+  "round": 1,
+  "turn": 1,
+  "log": [
+    {
+      "text": "Анна тянет карту: Pink Slip одобрен",
+      "kind": "event"
+    },
+    {
+      "text": "Анна → Кипрские будни",
+      "kind": "move"
+    },
+    {
+      "text": "Анна бросает 4 + 5",
+      "kind": "move"
+    },
+    {
+      "text": "Добро пожаловать на Кипр! Каждый игрок получил €1 600.",
+      "kind": "income"
+    }
+  ],
+  "decks": {
+    "chance": [
+      9,
+      0,
+      7,
+      1,
+      11,
+      14,
+      2,
+      8,
+      3,
+      10,
+      4,
+      12,
+      13,
+      5,
+      15,
+      6
+    ],
+    "daily": [
+      9,
+      0,
+      7,
+      1,
+      11,
+      14,
+      2,
+      8,
+      3,
+      10,
+      4,
+      12,
+      13,
+      15,
+      6
+    ]
+  },
+  "message": "Получи €50.",
+  "queue": [],
+  "after": null,
+  "bonus": false,
+  "auction": null,
+  "draw": {
+    "deck": "daily",
+    "idx": 5
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "skin": "food",
+  "players": [
+    {
+      "name": "Анна",
+      "token": 0,
+      "bot": false,
+      "cash": 1600,
+      "pos": 4,
+      "jail": false,
+      "wait": 0,
+      "free": 0,
+      "dead": false
+    },
+    {
+      "name": "Борис",
+      "token": 1,
+      "bot": false,
+      "cash": 1600,
+      "pos": 0,
+      "jail": false,
+      "wait": 0,
+      "free": 0,
+      "dead": false
+    }
+  ],
+  "assets": [
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false}
+  ],
+  "cur": 0,
+  "phase": "auction",
+  "dice": [
+    1,
+    3
+  ],
+  "double": 0,
+  "round": 1,
+  "turn": 1,
+  "log": [
+    {
+      "text": "Анна предлагает €10",
+      "kind": "auction"
+    },
+    {
+      "text": "Анна → WAGMI Coffee",
+      "kind": "move"
+    },
+    {
+      "text": "Анна бросает 1 + 3",
+      "kind": "move"
+    },
+    {
+      "text": "Добро пожаловать на Кипр! Каждый игрок получил €1 600.",
+      "kind": "income"
+    }
+  ],
+  "decks": {
+    "chance": [
+      9,
+      0,
+      7,
+      1,
+      11,
+      14,
+      2,
+      8,
+      3,
+      10,
+      4,
+      12,
+      13,
+      5,
+      15,
+      6
+    ],
+    "daily": [
+      9,
+      0,
+      7,
+      1,
+      11,
+      14,
+      2,
+      8,
+      3,
+      10,
+      4,
+      12,
+      13,
+      5,
+      15,
+      6
+    ]
+  },
+  "message": "Аукцион: WAGMI Coffee",
+  "queue": [],
+  "after": null,
+  "bonus": false,
+  "auction": {
+    "j": 4,
+    "active": [
+      0,
+      1
+    ],
+    "bid": 10,
+    "leader": 0,
+    "turn": 1
+  },
+  "draw": null
+}
