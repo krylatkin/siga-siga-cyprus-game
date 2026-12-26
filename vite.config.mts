@@ -9,6 +9,8 @@ export default defineConfig({
   root,
   base: './',
   publicDir: false,
+  // Vite считает URL с ?v= неизменяемыми, хотя при разработке файлы меняются.
+  server: { headers: { 'Cache-Control': 'no-cache' } },
   build: { outDir, emptyOutDir: true },
   plugins: [{
     name: 'classic-scripts',
