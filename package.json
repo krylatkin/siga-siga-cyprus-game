@@ -3,6 +3,6 @@
   "private": true,
   "scripts": {
     "test": "node tests/test-siga-start.cjs && node tests/themes.cjs && node tests/test-siga-v2.cjs && node tests/mobile.cjs && node tests/engine.cjs && node tests/developer.cjs && node tests/save-v1.cjs",
-    "check": "node --check dist/game.js && node --check dist/themes.js && node --check dist/mobile.js && node --check dist/engine.js && node --check dist/developer.js"
+    "check": "node --check dist/game.js && node --check dist/bootstrap.js && node --check dist/themes.js && node --check dist/mobile.js && node --check dist/engine.js && node --check dist/developer.js"
   }
 }
