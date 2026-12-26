@@ -1,26 +1,44 @@
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { parseArgs } = require('node:util');
 const vm = require('node:vm');
 
-const dist = path.resolve(__dirname, '../../dist');
-const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
-function script(name) {
-  const filename = path.join(dist, name + '.js');
+const { values } = parseArgs({ options: { dir: { type: 'string' } } });
+const dir = values.dir ?? path.resolve(__dirname, '../../dist');
+assert.ok(dir.trim(), 'Expected a directory after --dir');
+const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+
+// The VM models classic scripts loaded synchronously at the end of the page.
+const tags = [...html.matchAll(/<script\b[\s\S]*?<\/script\s*>/gi)];
+const files = tags.map(([tag]) => {
+  const src = tag.match(/^<script\s+src\s*=\s*(["'])([^"']+)\1\s*>\s*<\/script\s*>$/i);
+  assert.ok(src, 'Expected a plain external script in index.html: ' + tag);
+  return src[2].replace(/^\.\//, '').split(/[?#]/)[0];
+});
+assert.deepEqual(files, ['themes.js', 'engine.js', 'game.js', 'bootstrap.js', 'mobile.js', 'developer.js'],
+  'Unexpected script order in index.html');
+const scripts = files.map(file => {
+  const filename = path.join(dir, file);
   return new vm.Script(fs.readFileSync(filename, 'utf8'), { filename });
-}
-const adapter = ['themes', 'engine', 'game'].map(script);
-const startup = ['bootstrap', 'mobile', 'developer'].map(script);
+});
+const startupIndex = files.indexOf('bootstrap.js');
+const adapter = scripts.slice(0, startupIndex);
+const startup = scripts.slice(startupIndex);
 
 function createDocument() {
   const elements = new Map();
   function element() {
     let markup = '';
     const ids = new Set();
+    const attributes = new Map();
     const events = new EventTarget();
     return {
       style: { setProperty() {} }, dataset: {}, open: false, value: '',
       classList: { add() {}, remove() {}, toggle() {} },
-      append() {}, remove() {}, setAttribute() {},
+      append() {}, remove() {},
+      setAttribute(name, value) { attributes.set(name, String(value)); },
+      getAttribute(name) { return attributes.get(name) ?? null; },
       addEventListener: events.addEventListener.bind(events),
       getBoundingClientRect: () => ({ top: 0, width: 0, height: 0 }),
       querySelector(selector) {
@@ -50,7 +68,7 @@ function createDocument() {
     };
   }
   const body = element();
-  body.innerHTML = html;
+  body.innerHTML = html.slice(0, tags[startupIndex].index);
   return {
     body, documentElement: element(), createElement: element, addEventListener() {},
     getElementById: id => elements.get(id) ?? null,

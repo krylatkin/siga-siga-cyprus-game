@@ -180,7 +180,7 @@ function check(game, phase, actor, balances) {
   check(restored.reload(), 'end', 0, [1590, 1600]);
 }
 
-for (const pause of [false, true]) {
+for (const pause of [null, 'button', 'close']) {
   const storage = fixtureStorage('auction');
   const state = JSON.parse(storage.get(key));
   state.players[1].bot = true;
@@ -198,12 +198,17 @@ for (const pause of [false, true]) {
     game.unchanged(state);
     assert.equal(game.timers.size, 0, 'No bot timer while rules are open');
 
-    game.get('#closeDialog').onclick();
+    if (pause === 'button') game.get('#closeDialog').onclick();
+    else game.get('#dialog').close(); // Escape fires close without a button click.
     assert.ok(!game.get('#dialog').open);
-    assert.equal(game.timers.size, 1, 'Closing rules must resume the bot');
-    game.render();
+    assert.equal(game.timers.size, 1, 'Closing rules must resume the bot via ' + pause);
     game.unchanged(state);
-    assert.equal(game.timers.size, 1, 'Rendering twice must not queue a second bid');
+    // Let the close event alone drive the bid before any manual render.
+    if (pause === 'button') {
+      game.render();
+      game.unchanged(state);
+      assert.equal(game.timers.size, 1, 'Rendering twice must not queue a second bid');
+    }
   }
 
   const [bid] = game.timers;

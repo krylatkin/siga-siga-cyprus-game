@@ -1,8 +1,20 @@
 {
   "name": "siga-siga",
   "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test:build": "node tests/test-siga-start.cjs --dir build && node tests/save-v1.cjs --dir build",
     "test": "node tests/test-siga-start.cjs && node tests/themes.cjs && node tests/test-siga-v2.cjs && node tests/mobile.cjs && node tests/engine.cjs && node tests/developer.cjs && node tests/save-v1.cjs",
     "check": "node --check dist/game.js && node --check dist/bootstrap.js && node --check dist/themes.js && node --check dist/mobile.js && node --check dist/engine.js && node --check dist/developer.js"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   }
 }
