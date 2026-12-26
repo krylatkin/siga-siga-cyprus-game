@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "skin": "classic",
+  "players": [
+    {
+      "name": "Анна",
+      "token": 0,
+      "bot": false,
+      "cash": 1625,
+      "pos": 3,
+      "jail": false,
+      "wait": 0,
+      "free": 0,
+      "dead": false
+    },
+    {
+      "name": "Борис",
+      "token": 1,
+      "bot": false,
+      "cash": 1575,
+      "pos": 0,
+      "jail": false,
+      "wait": 0,
+      "free": 0,
+      "dead": false
+    },
+    {
+      "name": "Вера",
+      "token": 2,
+      "bot": false,
+      "cash": 5,
+      "pos": 0,
+      "jail": false,
+      "wait": 0,
+      "free": 0,
+      "dead": false
+    },
+    {
+      "name": "Денис",
+      "token": 3,
+      "bot": false,
+      "cash": 0,
+      "pos": 0,
+      "jail": false,
+      "wait": 0,
+      "free": 0,
+      "dead": false
+    }
+  ],
+  "assets": [
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":2,"level":0,"mortgage":false},
+    {"owner":3,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false},
+    {"owner":null,"level":0,"mortgage":false}
+  ],
+  "cur": 0,
+  "phase": "debt",
+  "dice": [
+    1,
+    2
+  ],
+  "double": 0,
+  "round": 1,
+  "turn": 1,
+  "log": [
+    {
+      "text": "Борис платит €25 · Инвесторы приехали → Анна",
+      "kind": "expense"
+    },
+    {
+      "text": "Анна тянет карту: Инвесторы приехали",
+      "kind": "event"
+    },
+    {
+      "text": "Анна → Сига-Сига",
+      "kind": "move"
+    },
+    {
+      "text": "Анна бросает 1 + 2",
+      "kind": "move"
+    },
+    {
+      "text": "Добро пожаловать на Кипр! Каждый игрок получил €1 600.",
+      "kind": "income"
+    }
+  ],
+  "decks": {
+    "chance": [
+      9,
+      0,
+      7,
+      1,
+      11,
+      14,
+      2,
+      8,
+      3,
+      10,
+      4,
+      12,
+      5,
+      15,
+      6,
+      13
+    ],
+    "daily": [
+      9,
+      0,
+      7,
+      1,
+      11,
+      14,
+      2,
+      8,
+      3,
+      10,
+      4,
+      12,
+      13,
+      5,
+      15,
+      6
+    ]
+  },
+  "message": "Вера не хватает €20 для платежа €25.",
+  "queue": [
+    {
+      "from": 2,
+      "to": 0,
+      "amount": 25,
+      "why": "Инвесторы приехали"
+    },
+    {
+      "from": 3,
+      "to": 0,
+      "amount": 25,
+      "why": "Инвесторы приехали"
+    }
+  ],
+  "after": "finish",
+  "bonus": false,
+  "auction": null,
+  "draw": null
+}
