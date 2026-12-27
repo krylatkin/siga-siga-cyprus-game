@@ -144,13 +144,15 @@ export function ManageDialog({ owner, balance, theme, villas, resorts, propertie
   </>;
 }
 
-type TradeProperty = Readonly<{ index: number; mortgaged: boolean }>;
+type TradeProperty = Readonly<{ index: number; color: string; price: number; mortgaged: boolean }>;
 type TradeOffer = Readonly<{ partner: number; offer: number; receive: number; giveCash: number; takeCash: number }>;
 
 export type TradeDialogProps = Readonly<{
+  cash: number;
+  debt: boolean;
   owner: string;
   properties: readonly TradeProperty[];
-  partners: readonly Readonly<{ index: number; name: string; properties: readonly TradeProperty[] }>[];
+  partners: readonly Readonly<{ index: number; name: string; cash: number; properties: readonly TradeProperty[] }>[];
   theme: string;
   onTrade: (offer: TradeOffer) => '' | 'invalid' | 'declined';
 }>;
@@ -166,7 +168,7 @@ function PropertyOptions({ properties, theme }: Readonly<{ properties: readonly 
   </>;
 }
 
-export function TradeDialog({ owner, properties, partners, theme, onTrade, onClose }: TradeDialogProps & { onClose: () => void }) {
+export function TradeDialog({ owner, cash, debt, properties, partners, theme, onTrade, onClose, formatMoney }: TradeDialogProps & CloseAndMoney) {
   const { t } = useTranslation('dialogs');
   const [partner, setPartner] = useState(partners[0].index);
   const [offer, setOffer] = useState(-1);
@@ -174,7 +176,45 @@ export function TradeDialog({ owner, properties, partners, theme, onTrade, onClo
   const [giveCash, setGiveCash] = useState('0');
   const [takeCash, setTakeCash] = useState('0');
   const [error, setError] = useState<ReturnType<TradeDialogProps['onTrade']>>('');
-  const other = partners.find(player => player.index === partner);
+  const other = partners.find(player => player.index === partner)!;
+  const valid = (value: string, limit: number) =>
+    Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= limit;
+  const amountsValid = valid(giveCash, cash) && valid(takeCash, other.cash);
+  const empty = offer < 0 && receive < 0 && !Number(giveCash) && !Number(takeCash);
+  const net = Number(takeCash) - Number(giveCash);
+
+  function side(giving: boolean) {
+    const name = giving ? owner : other.name;
+    const available = giving ? cash : other.cash;
+    const items = giving ? properties : other.properties;
+    const selected = giving ? offer : receive;
+    const item = items.find(row => row.index === selected);
+    const sum = giving ? giveCash : takeCash;
+    const assetId = giving ? 'offer' : 'receive';
+    const cashId = giving ? 'giveCash' : 'takeCash';
+    const allowed = valid(sum, available);
+    return <section className="trade-side" style={{ borderTopColor: item?.color }}>
+      <div className="trade-party"><strong>{name}</strong> <span>{formatMoney(available)}</span></div>
+      <label htmlFor={assetId}>{giving ? t('trade.offer', { replace: { owner }, nest: false }) : t('trade.receive')}</label>
+      <select id={assetId} value={selected} onChange={event => {
+        setError('');
+        (giving ? setOffer : setReceive)(Number(event.currentTarget.value));
+      }}>
+        <PropertyOptions theme={theme} properties={items} />
+      </select>
+      <small>{item && <>{t('trade.price')} · {formatMoney(item.price)} {item.mortgaged && '🔒'}</>}</small>
+      <label htmlFor={cashId}>{t('trade.cash')}</label>
+      <input id={cashId} type="number" inputMode="numeric" min={0} max={available} value={sum}
+        aria-invalid={!allowed} onChange={event => {
+          setError('');
+          (giving ? setGiveCash : setTakeCash)(event.currentTarget.value);
+        }} />
+      {!allowed && <small className="limit">{t('trade.cashLimit', { amount: formatMoney(available) })}</small>}
+      <div className="trade-total">{t(debt ? 'trade.beforeDebt' : 'trade.afterTrade')}
+        <output>{amountsValid ? formatMoney(available + (giving ? net : -net)) : '—'}</output>
+      </div>
+    </section>;
+  }
 
   return <>
     <DialogHeader title={t('trade.title')} onClose={onClose} />
@@ -183,23 +223,13 @@ export function TradeDialog({ owner, properties, partners, theme, onTrade, onClo
     <select id="partner" value={partner} onChange={event => {
       setPartner(Number(event.currentTarget.value));
       setReceive(-1);
+      setError('');
     }}>
       {partners.map(({ index, name }) => <option key={index} value={index}>{name}</option>)}
     </select>
-    <label htmlFor="offer">{t('trade.offer', { replace: { owner }, nest: false })}</label>
-    <select id="offer" value={offer} onChange={event => setOffer(Number(event.currentTarget.value))}>
-      <PropertyOptions theme={theme} properties={properties} />
-    </select>
-    <label htmlFor="giveCash">{t('trade.cash')}</label>
-    <input id="giveCash" type="number" min={0} value={giveCash} onChange={event => setGiveCash(event.currentTarget.value)} />
-    <label htmlFor="receive">{t('trade.receive')}</label>
-    <select id="receive" value={receive} onChange={event => setReceive(Number(event.currentTarget.value))}>
-      <PropertyOptions theme={theme} properties={other?.properties ?? []} />
-    </select>
-    <label htmlFor="takeCash">{t('trade.cash')}</label>
-    <input id="takeCash" type="number" min={0} value={takeCash} onChange={event => setTakeCash(event.currentTarget.value)} />
-    <div id="tradeError" className="subtle" role="alert">{error && t('trade.' + error)}</div>
-    <button type="button" className="wide" id="confirmTrade" onClick={() => {
+    <div className="trade-grid">{side(true)}{side(false)}</div>
+    <div id="tradeError" className="subtle" role="alert">{error ? t('trade.' + error) : !amountsValid ? t('trade.invalid') : empty && t('trade.emptyOffer')}</div>
+    <button type="button" className="wide" id="confirmTrade" disabled={empty || !amountsValid} onClick={() => {
       const result = onTrade({ partner, offer, receive, giveCash: Number(giveCash), takeCash: Number(takeCash) });
       if (result) setError(result);
     }}>{t('trade.confirm')}</button>

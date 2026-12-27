@@ -86,6 +86,7 @@ const legacy = fs.readFileSync('tests/fixtures/v1/legacy.json', 'utf8');
   assert.deepEqual(writes, [key]);
 
   get('#tradeBtn').click();
+  assert.ok(get("#confirmTrade").disabled);
   assert.equal(dialog.open, true);
   assert.match(get('#offer option[value="1"]').textContent, /Лефкара \(залог\)/);
   assert.ok(get('#receive option[value="2"]'));
@@ -117,6 +118,8 @@ const legacy = fs.readFileSync('tests/fixtures/v1/legacy.json', 'utf8');
   await changeControl('#receive', 6);
   await changeControl('#giveCash', 25);
   await changeControl('#takeCash', 10);
+  assert.deepEqual(Array.from(dialog.querySelectorAll('.trade-total output'), node => node.textContent.replace(/[^0-9]/g, '')), ['1515', '1615']);
+  assert.equal(storage.get(key), before);
   get('#confirmTrade').click();
   assert.equal(dialog.open, false);
   assert.equal(dialog.ownerDocument.activeElement, manage);
@@ -148,6 +151,7 @@ const legacy = fs.readFileSync('tests/fixtures/v1/legacy.json', 'utf8');
   assert.equal(get('[data-m="build"][data-j="1"]').disabled, true, 'Construction remains even');
   get('[data-m="build"][data-j="2"]').click();
   get('#tradeBtn').click();
+  assert.ok(get("#confirmTrade").disabled);
   assert.equal(get('#offer option[value="1"]'), null, 'Improved groups cannot be traded');
   get('#closeDialog').click();
 

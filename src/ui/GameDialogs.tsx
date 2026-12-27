@@ -56,7 +56,7 @@ export function GameDialogs({ view, onClose, formatMoney }: GameDialogsProps) {
     case 'rules': return <RulesDialog onClose={onClose} />;
     case 'inspect': return <InspectDialog {...view} onClose={onClose} formatMoney={formatMoney} />;
     case 'manage': return <ManageDialog {...view} onClose={onClose} formatMoney={formatMoney} />;
-    case 'trade': return <TradeDialog {...view} onClose={onClose} />;
+    case 'trade': return <TradeDialog {...view} onClose={onClose} formatMoney={formatMoney} />;
     case 'bankruptcy': return <>
       <DialogHeader title={t('bankruptcy.title')} onClose={onClose} />
       <p>{t('bankruptcy.warning')}</p>

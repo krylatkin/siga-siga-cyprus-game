@@ -77,9 +77,11 @@ for (const options of [{}, { effects: false }, { animation: 'off' }, { reducedMo
   assert.equal(game.engine.P().cash, 1650);
   if (!Object.keys(options).length) {
     assert.match(game.get('.cash-fx').textContent, /\+€50/);
-    animations[0].onfinish();
+    assert.match(game.get('.cash-fx strong').textContent, /1.600\n€1.650/);
+    const count = animations.length;
+    for (const animation of animations) animation.onfinish();
     game.render();
-    assert.equal(animations.length, 1);
+    assert.equal(animations.length, count);
     const restored = await loadAdapter({ storage });
     assert.equal(restored.engine.P().cash, 1650);
     assert.equal(restored.get('.cash-fx'), null);

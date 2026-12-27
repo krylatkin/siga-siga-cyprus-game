@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type RefObject, type ReactNode } from 'react';
 import { PlayerToken } from './PlayerToken.tsx';
 
 export type TurnAction = 'begin' | 'roll' | 'release' | 'free' | 'buy' | 'auction' | 'next'
@@ -15,6 +15,9 @@ type TurnPhase =
     bidKey: string;
     property: string;
     bidder: string;
+    price: number;
+    color: string;
+    bidders: readonly { name: string; current: boolean; leading: boolean }[];
     balance: number;
     leadingBid: Readonly<{ amount: number; name: string }> | null;
     minimum: number;
@@ -80,17 +83,19 @@ export function TurnPanel({ turn, dice, rolling, busy, formatMoney, onAction, on
       actions = action('card', t('applyCard'));
       break;
     case 'auction':
-      notice = <div className="notice">
-        <b>{phase.property}</b>
-        <div>{t('bidder', { replace: { player: phase.bidder, balance: formatMoney(phase.balance) }, nest: false })}</div>
+      notice = <div className="notice auction-lot" style={{ borderTopColor: phase.color }}>
+        <div className="lot-title"><b>{phase.property}</b><span>{formatMoney(phase.price)}</span></div>
+        <div className="bidders" aria-label={t('bidders')}>
+          {phase.bidders.map((player, index) => <span key={index} aria-current={player.current}>
+            {player.leading && '★ '}{player.name}
+          </span>)}
+        </div>
+        <strong>{t('bidder', { replace: { player: phase.bidder, balance: formatMoney(phase.balance) }, nest: false })}</strong>
         <div>{phase.leadingBid ? t('leadingBid', {
           replace: { amount: formatMoney(phase.leadingBid.amount), player: phase.leadingBid.name }, nest: false,
         }) : t('noLeadingBid')}</div>
-        {!turn?.bot && <>
-          <label htmlFor="bidVal">{t('yourBid')}</label>
-          <input key={phase.bidKey} ref={bidInput} id="bidVal" type="number" min={phase.minimum}
-            step={5} max={phase.balance} defaultValue={phase.minimum} />
-        </>}
+        {!turn?.bot && <BidEditor key={phase.bidKey} input={bidInput} minimum={phase.minimum}
+          balance={phase.balance} busy={busy} money={formatMoney} />}
       </div>;
       actions = <>
         <button id="bid" type="button" disabled={busy || phase.balance < phase.minimum}
@@ -139,5 +144,36 @@ export function TurnPanel({ turn, dice, rolling, busy, formatMoney, onAction, on
         <div className="actions">{actions}</div>
       </> : action('begin', t('begin'), 'wide')}
     </div>
+  </>;
+}
+
+function BidEditor({ input, minimum, balance, busy, money }: {
+  input: RefObject<HTMLInputElement | null>;
+  minimum: number;
+  balance: number;
+  busy: boolean;
+  money: TurnPanelProps['formatMoney'];
+}) {
+  const { t } = useTranslation('game');
+  const [amount, setAmount] = useState(minimum);
+  const valid = Number.isInteger(amount) && amount >= minimum && amount <= balance;
+  const base = valid ? amount : minimum;
+  function choose(value: number) {
+    if (input.current) input.current.valueAsNumber = value;
+    setAmount(value);
+  }
+  return <>
+    <label htmlFor="bidVal">{t('yourBid')} · {t('minBid')} {money(minimum)}</label>
+    <div className="bid-editor">
+      <input ref={input} id="bidVal" type="number" inputMode="numeric" min={minimum} step={1} max={balance}
+        defaultValue={minimum} disabled={busy || balance < minimum} aria-invalid={!valid}
+        aria-describedby="bid-result" onInput={event => setAmount(event.currentTarget.valueAsNumber)} />
+      {[0, 10, 50].map(raise => <button key={raise} className="secondary" type="button"
+        disabled={busy || (raise ? base + raise : minimum) > balance}
+        onClick={() => choose(raise ? base + raise : minimum)}>{raise ? '+' + raise : t('minBid')}</button>)}
+    </div>
+    <small id="bid-result" role="status">{valid ? t('ifWon') + ' ' + money(balance - amount)
+      : balance < minimum ? t('cannotBid') : t('bidRange', { min: money(minimum), max: money(balance) })}</small>
+    <small>{t('passExit')}</small>
   </>;
 }
