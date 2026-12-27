@@ -8,13 +8,20 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test:build": "node --experimental-vm-modules tests/test-siga-start.mjs --dir build && node --experimental-vm-modules tests/save-v1.mjs --dir build && node --experimental-vm-modules tests/session.mjs --dir build",
-    "test": "node --experimental-vm-modules tests/test-siga-start.mjs && node --experimental-vm-modules tests/themes.mjs && node --experimental-vm-modules tests/test-siga-v2.mjs && node tests/mobile.cjs && node --experimental-strip-types tests/engine.mjs && node --experimental-vm-modules tests/developer.mjs && node --experimental-vm-modules tests/save-v1.mjs && node --experimental-vm-modules tests/session.mjs",
+    "test:build": "node --experimental-vm-modules tests/test-siga-start.mjs --dir build && node --experimental-vm-modules tests/save-v1.mjs --dir build && node --experimental-vm-modules tests/session.mjs --dir build && node --experimental-vm-modules tests/event-log.mjs --dir build",
+    "test": "node --experimental-vm-modules tests/test-siga-start.mjs && node --experimental-vm-modules tests/themes.mjs && node --experimental-vm-modules tests/test-siga-v2.mjs && node tests/mobile.cjs && node --experimental-strip-types tests/engine.mjs && node --experimental-vm-modules tests/developer.mjs && node --experimental-vm-modules tests/save-v1.mjs && node --experimental-vm-modules tests/session.mjs && node --experimental-vm-modules tests/event-log.mjs",
     "check": "node --check src/game.js && node --check src/bootstrap.js && node --check src/themes.js && node --check src/mobile.js && node --check src/engine.mjs && node --check src/engine-browser.mjs && node --check src/developer.js"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "~28.1.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

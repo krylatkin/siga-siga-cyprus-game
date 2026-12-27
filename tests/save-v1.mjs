@@ -82,7 +82,7 @@ function check(game, phase, actor, balances) {
   const storage = fixtureStorage('auction');
   const { engine, get, timers } = await loadAdapter({ storage, start: false });
   assert.equal(engine.state, null);
-  assert.equal(get('#newBtn').onclick, undefined);
+  assert.equal(get('#newBtn').onclick, null);
   assert.equal(get('#action').innerHTML, '');
   assert.equal(timers.size, 0);
 }
