@@ -71,9 +71,9 @@ const storage = new Map([['siga-siga-game-v1', save]]);
 const restored = await loadAdapter({ storage });
 assert.equal(restored.get('#players .on strong').textContent, 'Анна');
 assert.equal(restored.get('#players .on .money').textContent, '€1\u00a0600');
-await restored.get('#card').onclick();
+restored.get('#card').click();
 assert.equal(restored.get('#players .on .money').textContent, '€1\u00a0650');
-await restored.get('#next').onclick();
+restored.get('#next').click();
 assert.equal(restored.get('#players .on strong').textContent, 'Борис');
 
 const reloaded = await loadAdapter({ storage });
