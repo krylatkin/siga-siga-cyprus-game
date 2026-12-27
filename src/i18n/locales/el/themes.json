@@ -1,0 +1,226 @@
+{
+  "classic": {
+    "label": "Κύπρος · Κλασικό",
+    "title": "Πολλά λεφτά, μικρό νησί"
+  },
+  "food": {
+    "label": "Εστιατόρια Λεμεσού",
+    "title": "Γεύσεις της Λεμεσού",
+    "names": {
+      "1": "Zorbas",
+      "2": "Uluwatu",
+      "4": "WAGMI Coffee",
+      "5": "The Cookhouse",
+      "7": "Columbia Pier",
+      "11": "La Boca",
+      "12": "MEZE Taverna",
+      "14": "Karatello Tavern",
+      "15": "Ousia Soulful Kitchen",
+      "17": "Café Calma",
+      "18": "Marina Breeze",
+      "21": "Dionysus Mansion",
+      "22": "Puesta Oyster Bar",
+      "24": "Epsilon Resto Bar",
+      "25": "Columbia Steak House",
+      "27": "The Grill Room",
+      "28": "Limanaki Seafood",
+      "31": "Ristorante Locatelli",
+      "32": "Beefbar",
+      "34": "Sera by Ettore Botrini",
+      "36": "Matsuhisa",
+      "37": "NAMMOS"
+    },
+    "chance": {
+      "0": {
+        "title": "Το δείπνο έγινε ανάρπαστο",
+        "description": "Όλοι θέλουν τραπέζι. Πάρε 150 €."
+      },
+      "9": {
+        "title": "Πάρκινγκ στο εστιατόριο",
+        "description": "Πλήρωσε πρόστιμο 50 €."
+      },
+      "15": {
+        "title": "Γαστρονομική εκδρομή"
+      }
+    },
+    "daily": {
+      "2": {
+        "title": "Μεζέδες για όλους",
+        "description": "Πλήρωσε 40 €."
+      },
+      "3": {
+        "title": "Γαμήλιο τραπέζι",
+        "description": "Βάλε 100 € στον φάκελο."
+      },
+      "13": {
+        "title": "Σπιτικό χαλλούμι",
+        "description": "Πάρε 75 €."
+      }
+    }
+  },
+  "night": {
+    "label": "Νυχτερινή Λεμεσός",
+    "title": "Μετά τη δύση",
+    "names": {
+      "1": "The Woodman",
+      "2": "The Nags Head",
+      "4": "Chesters",
+      "5": "Sousami",
+      "7": "Bordello Bar",
+      "11": "Poe Bar",
+      "12": "Library Bar",
+      "14": "Dusty Munky",
+      "15": "Mason Bar",
+      "17": "Bar Du Soleil",
+      "18": "Lapis Lazuli",
+      "21": "Rumours",
+      "22": "Maestro Live Stage",
+      "24": "Maze Venue",
+      "25": "7seas",
+      "27": "Theama Venue",
+      "28": "La Caleta",
+      "31": "Guaba Beach Bar",
+      "32": "Summer Breeze",
+      "34": "Columbia Beach",
+      "36": "The ONE Club",
+      "37": "TZAR Night Club"
+    },
+    "chance": {
+      "0": {
+        "title": "Τα εισιτήρια εξαντλήθηκαν",
+        "description": "Πάρε 150 €."
+      },
+      "3": {
+        "title": "Επόμενο πάρτι",
+        "description": "Προχώρησε 3 θέσεις."
+      },
+      "15": {
+        "title": "Από μπαρ σε μπαρ"
+      }
+    },
+    "daily": {
+      "2": {
+        "title": "Κοκτέιλ για όλους",
+        "description": "Πλήρωσε 40 €."
+      },
+      "3": {
+        "title": "Γενέθλια στο κλαμπ",
+        "description": "Πλήρωσε 100 €."
+      },
+      "13": {
+        "title": "Πετυχημένο θεματικό πάρτι",
+        "description": "Πάρε 75 €."
+      }
+    }
+  },
+  "coffee": {
+    "label": "Καφετέριες Λεμεσού",
+    "title": "Φρέντο και εκατομμύρια",
+    "names": {
+      "1": "Coffee Berry",
+      "2": "Coffee Island",
+      "4": "Mikel Coffee",
+      "5": "Costa Coffee",
+      "7": "Gloria Jean’s",
+      "11": "Starbucks",
+      "12": "La Croissanterie",
+      "14": "Dune Coffee",
+      "15": "Angel’s Cup",
+      "17": "Uluwatu",
+      "18": "WAGMI Coffee",
+      "21": "Comfy",
+      "22": "Natives",
+      "24": "Jam Limassol",
+      "25": "The Cookhouse",
+      "27": "Stoa Urban Kitchen",
+      "28": "The Shopkeeper & Co",
+      "31": "Caffè Nero Marina",
+      "32": "PAUL Limassol Marina",
+      "34": "Columbia Pier",
+      "36": "Café Calma",
+      "37": "Colors Café"
+    },
+    "chance": {
+      "0": {
+        "title": "Ο φρέντο σου έγινε ανάρπαστος",
+        "description": "Πάρε 150 €."
+      },
+      "3": {
+        "title": "Άλλος ένας εσπρέσο",
+        "description": "Προχώρησε 3 θέσεις."
+      },
+      "15": {
+        "title": "Περιήγηση στα καφέ"
+      }
+    },
+    "daily": {
+      "2": {
+        "title": "Καφές για όλο το γραφείο",
+        "description": "Πλήρωσε 40 €."
+      },
+      "3": {
+        "title": "Χάλασε η καφετιέρα",
+        "description": "Πλήρωσε 100 €."
+      },
+      "13": {
+        "title": "Πώληση εκλεκτού καφέ",
+        "description": "Πάρε 75 €."
+      }
+    }
+  },
+  "fast": {
+    "label": "Γρήγορο φαγητό στη Λεμεσό",
+    "title": "Αυτοκρατορία στο σουβλάκι",
+    "names": {
+      "1": "Yiamas Kebab Grill House",
+      "2": "Thymari",
+      "4": "Derlicious",
+      "5": "Rosemary",
+      "7": "Sterna",
+      "11": "Tylichto",
+      "12": "JUST. Shawarma",
+      "14": "Chicktopus",
+      "15": "McDonald’s",
+      "17": "KFC",
+      "18": "Burger King",
+      "21": "Domino’s Pizza",
+      "22": "Pizza Hut",
+      "24": "Papa John’s",
+      "25": "Taco Bell",
+      "27": "Mad Burger",
+      "28": "Fama E Gusto",
+      "31": "Smash ’N’ Stack",
+      "32": "Blinky’s",
+      "34": "NOSH",
+      "36": "Hungry Angry",
+      "37": "The Fat Bull Co."
+    },
+    "chance": {
+      "0": {
+        "title": "Μπέργκερ της ημέρας",
+        "description": "Η ουρά φτάνει ως τον διπλανό δρόμο. Πάρε 150 €."
+      },
+      "3": {
+        "title": "Διανομή χωρίς κίνηση",
+        "description": "Προχώρησε 3 θέσεις."
+      },
+      "15": {
+        "title": "Επείγουσα παραγγελία"
+      }
+    },
+    "daily": {
+      "2": {
+        "title": "Σαουάρμα με φίλους",
+        "description": "Πλήρωσε 40 €."
+      },
+      "3": {
+        "title": "Παραγγελία για όλο το πάρτι",
+        "description": "Πλήρωσε 100 €."
+      },
+      "13": {
+        "title": "Μυστική σάλτσα",
+        "description": "Πάρε 75 €."
+      }
+    }
+  }
+}

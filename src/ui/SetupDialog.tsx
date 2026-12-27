@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMoney } from '../i18n/format.mts';
 import { themeText } from '../i18n/presentation.mts';
+import { LanguagePreference } from './LanguagePreference.tsx';
 import { DialogHeader } from './DialogHeader.tsx';
 import { PlayerToken, playerTokens } from './PlayerToken.tsx';
 
@@ -84,6 +85,7 @@ export function SetupDialog({ restarting, themes, initialTheme, onPickToken, onS
 
   return <>
     <DialogHeader eyebrow={t('setup.newParty')} title={t('setup.title')} onClose={restarting ? onClose : undefined} />
+    <LanguagePreference />
     <p>{t('setup.intro')}</p>
     <div className="setupcontrols">
       <div>

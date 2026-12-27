@@ -58,7 +58,7 @@
 
 ### Проверка локализации в Chromium
 
-- Открой `build/` по HTTP на компьютере и в сенсорной эмуляции 390×844 с языком браузера `el-CY`. Проверь русский интерфейс, `lang="ru"`, подписи для экранных дикторов и обе настройки языка в «Правилах».
+- Открой `build/` по HTTP на компьютере и в сенсорной эмуляции 390×844 с языком браузера `el-CY`. Проверь греческий интерфейс, `lang="el"`, подписи для экранных дикторов и перенос длинных названий. Выбери English в новой партии и проверь язык после перезагрузки.
 - Загрузи `auction.json`. Введи €25, открой «Правила», выбери русский язык и закрой окно. Проверь фокус, введённую сумму и прежнее состояние партии. Сделай ставку, заверши торги и смени тему. Запись об аукционе должна сохранить имя объекта.
 - Загрузи сохранение с открытой тематической картой. Переключи язык на «Автоматически» и проверь, что карта сохранилась и применяется один раз. Для смешанного журнала сравни старые строки и новые события с подстановками после перезагрузки.
 
@@ -85,7 +85,7 @@
 | Оформление поля и карт | [themes.js](../src/themes.js), [engine.mjs](../src/engine.mjs) · `switchTheme`, `cardData` | [themes.mjs](../tests/themes.mjs) |
 | Поле Classic, кадры броска, движение и звук | [renderers/classic](../src/renderers/classic/), [animations](../src/animations/), [audio/effects.mts](../src/audio/effects.mts) | [classic-renderer.mjs](../tests/classic-renderer.mjs), [audio.mjs](../tests/audio.mjs) |
 | Текущий ход, ввод ставки и команды панели | [TurnPanel.tsx](../src/ui/TurnPanel.tsx), [game.js](../src/game.js) | [turn-panel.mjs](../tests/turn-panel.mjs) |
-| Словари, язык устройства, русские формы и суммы | [i18n](../src/i18n/), [LanguagePreference](../src/ui/LanguagePreference.tsx) | [localization.mjs](../tests/localization.mjs), [localization-browser.mjs](../tests/localization-browser.mjs) |
+| Словари, язык устройства, множественные формы и суммы | [i18n](../src/i18n/), [LanguagePreference](../src/ui/LanguagePreference.tsx) | [localization.mjs](../tests/localization.mjs), [localization-browser.mjs](../tests/localization-browser.mjs) |
 | Камера, масштаб, мобильные панели | [mobile.js](../src/mobile.js), [mobile.css](../src/mobile.css) | [mobile.cjs](../tests/mobile.cjs) |
 | Временная копия партии | [developer.js](../src/developer.js) · `enter`, `exit` | [developer.mjs](../tests/developer.mjs) |
 

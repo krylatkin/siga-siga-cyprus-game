@@ -2,7 +2,11 @@ import { createInstance, type Resource } from 'i18next';
 import { resources } from './resources.mts';
 
 export const languageKey = 'siga-language';
-export const languageOptions = [{ id: 'ru', name: 'Русский' }] as const;
+export const languageOptions = [
+  { id: 'ru', name: 'Русский' },
+  { id: 'en', name: 'English' },
+  { id: 'el', name: 'Ελληνικά' },
+] as const;
 const fallbackLanguage = 'ru';
 
 type Values = Readonly<Record<string, string | number>>;

@@ -1,3 +1,21 @@
+import enCommon from './locales/en/common.json' with { type: 'json' };
+import enGame from './locales/en/game.json' with { type: 'json' };
+import enDialogs from './locales/en/dialogs.json' with { type: 'json' };
+import enDeveloper from './locales/en/developer.json' with { type: 'json' };
+import enRules from './locales/en/rules.json' with { type: 'json' };
+import enBoard from './locales/en/board.json' with { type: 'json' };
+import enCards from './locales/en/cards.json' with { type: 'json' };
+import enThemes from './locales/en/themes.json' with { type: 'json' };
+import enEvents from './locales/en/events.json' with { type: 'json' };
+import elCommon from './locales/el/common.json' with { type: 'json' };
+import elGame from './locales/el/game.json' with { type: 'json' };
+import elDialogs from './locales/el/dialogs.json' with { type: 'json' };
+import elDeveloper from './locales/el/developer.json' with { type: 'json' };
+import elRules from './locales/el/rules.json' with { type: 'json' };
+import elBoard from './locales/el/board.json' with { type: 'json' };
+import elCards from './locales/el/cards.json' with { type: 'json' };
+import elThemes from './locales/el/themes.json' with { type: 'json' };
+import elEvents from './locales/el/events.json' with { type: 'json' };
 import common from './locales/ru/common.json' with { type: 'json' };
 import game from './locales/ru/game.json' with { type: 'json' };
 import dialogs from './locales/ru/dialogs.json' with { type: 'json' };
@@ -23,6 +41,28 @@ export const resources = {
     },
     themes: { classic: classicContent.theme, ...themes },
     events: { ...eventTemplates, reasons: reasonTemplates },
+  },
+  en: {
+    common: enCommon,
+    game: enGame,
+    dialogs: enDialogs,
+    developer: enDeveloper,
+    rules: enRules,
+    board: enBoard,
+    cards: enCards,
+    themes: enThemes,
+    events: enEvents,
+  },
+  el: {
+    common: elCommon,
+    game: elGame,
+    dialogs: elDialogs,
+    developer: elDeveloper,
+    rules: elRules,
+    board: elBoard,
+    cards: elCards,
+    themes: elThemes,
+    events: elEvents,
   },
 };
 

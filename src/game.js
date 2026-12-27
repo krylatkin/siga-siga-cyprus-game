@@ -463,7 +463,7 @@ function paintControls() {
       state.players[automatic.player].dead)) automatic = null;
   const stop = $('#stopAuto');
   stop.hidden = !automatic;
-  if (automatic) stop.textContent = controlsText('stop', { replace: { player: state.players[automatic.player].name }, nest: false });
+  if (automatic) stop.textContent = controlsText('stop', { player: state.players[automatic.player].name });
   $('#keyHint').hidden = !!automatic || !defaultAction();
   $('#settingsBtn').disabled = session.isTest();
 }

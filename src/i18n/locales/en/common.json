@@ -1,0 +1,27 @@
+{
+  "title": "Siga Siga — Big money, small island",
+  "brand": "SIGA SIGA",
+  "language": "Language",
+  "automatic": "Automatic",
+  "rules": "Rules",
+  "newGame": "New game",
+  "newParty": "New game",
+  "theme": "Board theme",
+  "close": "Close",
+  "soundOn": "🔊 Sound",
+  "soundOff": "🔇 Sound",
+  "toggleSound": "Toggle sound",
+  "players": "Players",
+  "assets": "Assets",
+  "history": "History",
+  "partyInfo": "Game details",
+  "tokens": {
+    "cat": "Cat",
+    "donkey": "Donkey",
+    "halloumi": "Halloumi",
+    "freddo": "Freddo",
+    "flamingo": "Flamingo",
+    "olive": "Olive"
+  },
+  "tagline": "Big money, small island"
+}
