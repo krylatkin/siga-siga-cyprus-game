@@ -1,11 +1,26 @@
 'use strict';
 const $=s=>document.querySelector(s), money=formatMoney, esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const engine=createGameEngine({themeConfig:SIGA_THEMES,onEvent:e=>{if(e.type==='sound')sfx(e.kind);if(e.type==='motion')recordMotion(e.player,e.from,e.to,e.distance)}});
+const soundEffects = createSoundEffects();
+const sfx = soundEffects.play;
+let busy = false;
+let actionEffects = null;
+const engine = createGameEngine({
+  themeConfig: SIGA_THEMES,
+  onEvent(event) {
+    if (event.type === 'sound') {
+      if (actionEffects) actionEffects.sounds.push(event.kind);
+      else sfx(event.kind);
+    }
+    if (event.type === 'motion' && actionEffects && event.from !== event.to) actionEffects.motions.push(event);
+  },
+});
 const {board,groups,themes,cardData,P,living,own,groupIds,complete,color,mortgage,redeem,rent,logKind,log,advance,settle,processQueue,sendJail,move,land,drawCard,applyCard,roll,buy,startAuction,auctionStep,bankrupt,stocks,buildOK,sellOK,mortgageOK,manager,manageAllowed,tradeable,actingIndex,actingBot,aiValue,reserve,botAction}=engine;
 const renderEventLog=mountEventLog($('#log'));
 const renderPlayersPanel=mountPlayersPanel($('#playersPanel'));
 const renderTurnPanel=mountTurnPanel($('#turnPanel'));
+const boardElement = $('#board');
+const paintBoard = mountClassicBoard(boardElement, inspect);
 const dialog = $('#dialog');
 const developerDialogBody = $('#developerDialogBody');
 const renderGameDialog = mountGameDialogs($('#dialogBody'), closeDialog, money);
@@ -116,33 +131,50 @@ function setup(opener) {
     },
   }, opener);
 }
-function tokenHTML(i,size=''){
-  const {title,style:{backgroundPosition,borderColor}}=tokenAppearance(i);
-  return '<span class="token '+size+'" data-token="'+i+'" style="background-position:'+backgroundPosition+';border-color:'+borderColor+'" title="'+esc(title)+'"></span>';
+function boardToken(index) {
+  const { title, style } = tokenAppearance(index);
+  return { index, title, ...style };
 }
-function tileRect(j){let corner=15.4,step=(100-2*corner)/9;if(j===0)return [0,100-corner,corner,corner];if(j===10)return [100-corner,100-corner,corner,corner];if(j===20)return [100-corner,0,corner,corner];if(j===30)return [0,0,corner,corner];let side=Math.floor(j/10),n=j%10-1;if(side===0)return [corner+n*step,100-corner,step,corner];if(side===1)return [100-corner,100-corner-(n+1)*step,corner,step];if(side===2)return [100-corner-(n+1)*step,0,step,corner];return [0,corner+n*step,corner,step]}
-function renderBoard(){
-  let el=$('#board'),t=themes[engine.skin],custom=engine.skin!=='classic';
-  el.dataset.skin=engine.skin;
-  let select=$('#themeSelect');if(select){select.value=engine.skin;select.disabled=busy}
-  let center=$('#themeCenter');if(center){center.hidden=!custom;center.style.backgroundPosition=t.atlas||'';center.innerHTML=custom?'<div class="theme-title"><strong>'+esc(translate('common:brand'))+'</strong><span>'+esc(themeText(engine.skin, 'title'))+'</span></div>':''}
-  el.querySelectorAll('.tile').forEach(e=>e.remove());
-  board.forEach((b,j)=>{
-    let [x,y,w,h]=tileRect(j),a=engine.state?.assets[j],button=document.createElement('button');
-    button.className='tile'+(custom?' skin-tile '+(j%10===0?'corner':Math.floor(j/10)%2===0?'vertical':'horizontal'):'')+(engine.state&&P().pos===j?' active':'');
-    button.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%;--lot:'+color(j)+';--theme:'+(t.tint||'#ae835a');
-    const name = tileName(j);
-    button.title=name+(b.p?' · '+money(b.p):'');button.setAttribute('aria-label',button.title);
-    button.dataset.cell = j;
-    button.onclick = () => inspect(j, button);
-    let html='';
-    if(custom){
-      let icon=b.type==='property'?t.icon:({start:'☀️',transport:'✈️',utility:'⚡',chance:'❔',daily:'✉️',beach:'🏖️',tax:'💶',migration:'📋',inspect:'🛂'}[b.type]||'');
-      html='<span class="skin-label"><span class="skin-icon">'+icon+'</span><strong>'+esc(name)+'</strong><small>'+(b.p?money(b.p):b.amount?money(b.amount):'')+'</small></span>';
-    }
-    if(engine.state){let tokens=engine.state.players.filter(p=>!p.dead&&p.pos===j).map(p=>tokenHTML(p.token,'tiny')).join('');html+='<span class="markers">'+tokens+'</span>'+(a.owner!==null?'<span class="owner" style="background:'+playerTokens[engine.state.players[a.owner].token]?.color+'">'+(a.mortgage?'🔒 ':a.level===5?'★ ':a.level?'⌂'+a.level+' ':'')+esc(engine.state.players[a.owner].name)+'</span>':'')}
-    button.innerHTML=html;el.append(button)
-  })
+
+const tileIcons = {
+  start: '☀️', transport: '✈️', utility: '⚡', chance: '❔', daily: '✉️',
+  beach: '🏖️', tax: '💶', migration: '📋', inspect: '🛂',
+};
+
+function renderBoard(state, player) {
+  const themeKey = engine.skin;
+  const theme = themes[themeKey];
+  const select = $('#themeSelect');
+  select.value = themeKey;
+  select.disabled = busy;
+  paintBoard({
+    themeKey,
+    tint: theme.tint || '#ae835a',
+    center: themeKey === 'classic' ? null : {
+      brand: translate('common:brand'),
+      title: themeText(themeKey, 'title'),
+      atlas: theme.atlas || '',
+    },
+    cells: board.map((tile, index) => {
+      const asset = state?.assets[index];
+      const owner = asset?.owner != null ? state.players[asset.owner] : null;
+      return {
+        name: tileName(index),
+        price: tile.p ? money(tile.p) : '',
+        amount: tile.amount ? money(tile.amount) : '',
+        icon: tile.type === 'property' ? theme.icon : tileIcons[tile.type] || '',
+        lotColor: color(index),
+        active: player?.pos === index,
+        tokens: state ? state.players.filter(p => !p.dead && p.pos === index).map(p => boardToken(p.token)) : null,
+        owner: owner ? {
+          name: owner.name,
+          color: playerTokens[owner.token]?.color,
+          mortgaged: asset.mortgage,
+          level: asset.level,
+        } : null,
+      };
+    }),
+  });
 }
 function inspect(index, opener) {
   if (busy) return;
@@ -337,8 +369,8 @@ renderPlayersPanel({
   }:null,
   formatMoney:money
 });
-renderBoard();
 const player = state ? P() : null;
+renderBoard(state, player);
 window.SigaMobile?.onRender(player?.pos ?? null);
 turnView = player ? {
   player: { name: player.name, token: player.token, bot: player.bot, cash: player.cash, location: tileName(player.pos) },
@@ -356,74 +388,86 @@ if (!state) {
 }
 $('#round').textContent = gameText('round', { round: state.round, turn: state.turn });
 let m=manager();$('#owned').innerHTML=own(m).length?'<div class="ownedlist">'+own(m).map(j=>'<button class="chip" data-inspect="'+j+'" style="--c:'+color(j)+'">'+esc(tileName(j))+(engine.state.assets[j].mortgage?' 🔒':engine.state.assets[j].level?' · '+engine.state.assets[j].level:'')+'</button>').join('')+'</div>':'<p class="muted">' + esc(gameText('ownedEmpty')) + '</p>';document.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>inspect(+b.dataset.inspect,b));$('#manageBtn').disabled=!manageAllowed()||actingBot()||busy;}
-/* Sound effects, animated movement and computer opponents. */
-let busy=false, captureMotion=false, motions=[], audioCtx=null, soundOn=true, unlocked=false;
-function paintSound(){
-  const b=$('#soundBtn');b.textContent=translate(soundOn ? 'common:soundOn' : 'common:soundOff');b.setAttribute('aria-pressed',String(soundOn));
+function paintSound() {
+  const button = $('#soundBtn');
+  button.textContent = translate(soundEffects.enabled ? 'common:soundOn' : 'common:soundOff');
+  button.setAttribute('aria-pressed', String(soundEffects.enabled));
 }
-function initSound(){
+
+function initSound() {
   paintSound();
-  document.addEventListener('pointerdown',unlockSound,{passive:true});document.addEventListener('keydown',unlockSound);
-  $('#soundBtn').onclick=()=>{soundOn=!soundOn;if(!devSession)try{localStorage.setItem('siga-sound',soundOn?'on':'off')}catch{}paintSound();if(soundOn){unlockSound();sfx('click')}}
-}
-function unlockSound(){if(!soundOn)return;try{if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioCtx=new AC()}if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});unlocked=true}catch{}}
-function tone(freq,duration,delay=0,volume=.075,type='sine',endFreq=freq){
-  if(!audioCtx||audioCtx.state!=='running'||!soundOn)return;
-  try{const t=audioCtx.currentTime+delay,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(Math.max(30,endFreq),t+duration);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.008);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start(t);osc.stop(t+duration+.01)}catch{}
-}
-function noise(duration=.045,volume=.13,delay=0){if(!audioCtx||audioCtx.state!=='running'||!soundOn)return;try{let len=Math.floor(audioCtx.sampleRate*duration),buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate),d=buf.getChannelData(0);for(let n=0;n<len;n++)d[n]=(Math.random()*2-1)*Math.pow(1-n/len,2);let src=audioCtx.createBufferSource(),g=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();filter.type='bandpass';filter.frequency.value=1100;filter.Q.value=.7;src.buffer=buf;g.gain.value=volume;src.connect(filter);filter.connect(g);g.connect(audioCtx.destination);src.start(audioCtx.currentTime+delay)}catch{}}
-function sfx(kind){if(!soundOn||!unlocked)return;switch(kind){
-  case 'dice':for(let i=0;i<6;i++)noise(.07,.14,i*.065);tone(175,.08,.28,.05,'triangle',92);break;
-  case 'step':tone(450,.048,0,.026,'triangle',270);break;
-  case 'income':case 'property':tone(810,.13,0,.07,'triangle',620);tone(1220,.18,.07,.045,'sine',890);break;
-  case 'expense':tone(270,.18,0,.06,'triangle',110);break;
-  case 'build':tone(260,.06,0,.05,'triangle',170);noise(.065,.08,.08);break;
-  case 'auction':tone(550,.065,0,.04,'triangle',370);break;
-  case 'event':noise(.12,.09);tone(560,.12,.02,.026,'sine',820);break;
-  case 'win':tone(440,.3,0,.06,'triangle',880);tone(880,.38,.16,.045,'triangle',1150);break;
-  case 'turn':tone(475,.075,0,.035,'sine',635);break;
-  default:tone(520,.07,0,.03,'triangle',340);
-}}
-function recordMotion(player,from,to,distance){if(captureMotion&&from!==to)motions.push({player,from,to,distance})}
-const delay=ms=>new Promise(r=>setTimeout(r,ms));
-function reduced(){return typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches}
-function tileCenter(j){let [x,y,w,h]=tileRect(j);return [x+w/2,y+h/2]}
-async function animateMotion(m){if(reduced())return;let p=engine.state.players[m.player],boardEl=$('#board');if(!p||!boardEl)return;
-  const old=boardEl.querySelector('[data-token="'+p.token+'"]');if(old)old.style.visibility='hidden';
-  const marker=document.createElement('div');marker.className='moving-token';marker.innerHTML=tokenHTML(p.token,'big');let position=j=>{let [x,y]=tileCenter(j);marker.style.left=x+'%';marker.style.top=y+'%';if(typeof window!=='undefined')window.SigaMobile?.follow(j)};position(m.from);boardEl.append(marker);await delay(24);
-  let route=[];if(m.distance===null)route=[m.to];else{let dir=Math.sign(m.distance);for(let k=1;k<=Math.abs(m.distance);k++)route.push((m.from+dir*k+80)%40)}
-  let speed=route.length>14?65:105;if(m.distance===null)speed=360;marker.style.transitionDuration=speed+'ms';for(let j of route){position(j);sfx('step');await delay(speed)}marker.remove();if(old)old.style.visibility='';
-}
-async function perform(fn,isRoll=false){
-  if(busy)return;
-  busy=true;
-  session.cancelBot();
-  document.body.classList.add('game-busy');motions=[];captureMotion=true;
-  let committed=false;
-  try{
-    sfx(isRoll ? 'dice' : 'click');
-    if (isRoll && !reduced()) {
-      for (let frame = 0; frame < 5; frame++) {
-        const dice = [1, 2].map(() => 1 + Math.floor(Math.random() * 6));
-        paintTurnPanel(dice, true);
-        await delay(75);
-      }
-    } else {
-      paintTurnPanel();
+  document.addEventListener('pointerdown', soundEffects.unlock, { passive: true });
+  document.addEventListener('keydown', soundEffects.unlock);
+  $('#soundBtn').onclick = () => {
+    soundEffects.enabled = !soundEffects.enabled;
+    if (!devSession) {
+      try { localStorage.setItem('siga-sound', soundEffects.enabled ? 'on' : 'off'); } catch {}
     }
-    const changed=fn()!==false;
-    captureMotion=false;
-    if(changed){session.save();committed=true}
-    // Keep the current action visible until movement ends, with the confirmed dice.
-    paintTurnPanel();
-    for(let m of motions)await animateMotion(m);
-  }catch(err){
-    console.error(err);
-    if(!committed&&engine.state){
-      engine.state.message=gameText('actionError');
-      delete engine.state.messageEvent;
-      session.save();
+    paintSound();
+    if (soundEffects.enabled) {
+      soundEffects.unlock();
+      sfx('click');
+    }
+  };
+}
+
+async function perform(fn, isRoll = false) {
+  if (busy) return;
+  busy = true;
+  session.cancelBot();
+  document.body.classList.add('game-busy');
+  const effects = { sounds: [], motions: [] };
+  let animation;
+
+  try {
+    try {
+      sfx(isRoll ? 'dice' : 'click');
+      animation = createAnimationRun();
+      if (isRoll && !animation.skipped()) await animateDice(animation, dice => paintTurnPanel(dice, true));
+      else paintTurnPanel();
+    } catch (error) {
+      console.error('Could not present the action:', error);
+      animation?.skip();
+    }
+
+    actionEffects = effects;
+    try {
+      if (fn() !== false) session.save();
+    } catch (error) {
+      console.error(error);
+      if (engine.state) {
+        engine.state.message = gameText('actionError');
+        delete engine.state.messageEvent;
+        session.save();
+      }
+      return;
+    } finally {
+      actionEffects = null;
+    }
+
+    try {
+      for (const kind of effects.sounds) sfx(kind);
+      // Keep the current action visible until movement ends, with the confirmed dice.
+      paintTurnPanel();
+      if (animation && !animation.skipped()) {
+        for (const motion of effects.motions) {
+          const player = engine.state.players[motion.player];
+          if (player) {
+            await animateClassicMotion(animation, boardElement, motion, boardToken(player.token),
+              index => window.SigaMobile?.follow(index), () => sfx('step'));
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Could not present the result:', error);
+    }
+  } finally {
+    try {
+      animation?.dispose();
+    } finally {
+      busy = false;
+      document.body.classList.remove('game-busy');
+      session.refresh();
     }
   }
-  finally{captureMotion=false;busy=false;document.body.classList.remove('game-busy');session.refresh()}
 }

@@ -22,8 +22,10 @@ function load(state, options) {
 {
   const state = fixture('legacy');
   state.players[1].name = 'Борис <b>&</b>';
-  const rolls = [];
-  const math = Object.assign(Object.create(Math), { random: () => rolls.shift() ?? .9 });
+  const rolls = [0, .4];
+  let samples = 0;
+  let trackRoll = false;
+  const math = Object.assign(Object.create(Math), { random: () => trackRoll ? rolls[samples++] ?? .9 : .9 });
   const { engine, get, storage, timers } = await load(state, { math, reducedMotion: false });
   const token = get('#current .token.big');
   assert.equal(token.title, 'Ослик');
@@ -33,6 +35,7 @@ function load(state, options) {
   assert.equal(get('#current p').textContent, '€1\u00a0600 · ' + engine.board[0].n);
 
   const roll = get('#roll');
+  trackRoll = true;
   roll.click();
   roll.click();
   assert.equal(roll.disabled, true);
@@ -48,9 +51,17 @@ function load(state, options) {
     timer.callback();
     await Promise.resolve();
   }
-  for (let count = 0; count < 4; count++) await frame(75);
-  rolls.push(0, .4); // 1 + 3 after the last animation frame.
+  const faces = () => [...get('#dice').children].map(die => die.textContent).join('');
+  const frames = new Set([faces()]);
+  for (let count = 0; count < 4; count++) {
+    await frame(75);
+    assert.equal(get('#dice').classList.contains('rolling'), true);
+    frames.add(faces());
+  }
+  assert.equal(frames.size, 5);
+  assert.equal(samples, 0);
   await frame(75);
+  assert.equal(samples, 2);
   assert.equal(get('#dice').classList.contains('rolling'), false);
   assert.deepEqual([...get('#dice').children].map(die => die.getAttribute('aria-label')), ['Кубик 1', 'Кубик 3']);
   assert.equal(JSON.parse(storage.get(key)).players[1].cash, 1585);

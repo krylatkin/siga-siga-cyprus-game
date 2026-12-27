@@ -106,6 +106,7 @@ function pendingBot({ timers }) {
     runTimer(frame);
     await Promise.resolve();
   }
+  await Promise.resolve();
   assert.deepEqual(writes, [key], 'Save the rent payment before moving the token');
   assert.equal(JSON.parse(storage.get(key)).players[1].cash, 1585);
   assert.equal(engine.state.players[0].cash, 1515);

@@ -4,7 +4,7 @@ try {
   session.restore(engine.restore);
 } catch {}
 try {
-  soundOn = localStorage.getItem('siga-sound') !== 'off';
+  soundEffects.enabled = localStorage.getItem('siga-sound') !== 'off';
 } catch {}
 
 $('#newBtn').onclick = event => setup(event.currentTarget);
