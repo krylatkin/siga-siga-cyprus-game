@@ -69,6 +69,11 @@
   "trade": {
     "title": "Trade with a player",
     "intro": "Agree on the properties and cash to exchange.",
+    "afterTrade": "After trade",
+    "beforeDebt": "Before debt payment",
+    "price": "Purchase price",
+    "cashLimit": "Enter whole euros up to {{amount}}",
+    "emptyOffer": "Choose a property or enter an amount",
     "partner": "Other player",
     "offer": "Property offered by {{owner}}",
     "cash": "Plus cash (€)",

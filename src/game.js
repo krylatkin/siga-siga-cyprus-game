@@ -390,14 +390,18 @@ function trade() {
   if (!others.length) return;
   const properties = i => own(i).filter(tradeable).map(j => ({
     index: j,
+    price: board[j].p,
+    color: color(j),
     mortgaged: engine.state.assets[j].mortgage,
   }));
   showGameDialog({
     kind: 'trade',
+    cash: player.cash,
+    debt: engine.state.phase === 'debt',
     owner: player.name,
     theme: engine.skin,
     properties: properties(index),
-    partners: others.map(i => ({ index: i, name: engine.state.players[i].name, properties: properties(i) })),
+    partners: others.map(i => ({ index: i, name: engine.state.players[i].name, cash: engine.state.players[i].cash, properties: properties(i) })),
     onTrade: ({ partner, offer, receive, giveCash, takeCash }) => {
       const result = dispatchWithEffects({ type: 'trade', partner, offer, receive, giveCash, takeCash });
       if (result.ok) {
