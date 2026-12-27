@@ -1,10 +1,10 @@
 'use strict';
 const $=s=>document.querySelector(s), money=n=>'€'+Number(n).toLocaleString('ru-RU'), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const tokenNames=['Кот','Ослик','Халлуми','Фреддо','Фламинго','Оливка'], tokenColors=['#288a91','#b55330','#a77a17','#3974aa','#d35779','#657d33'];
 
 const engine=createGameEngine({themeConfig:SIGA_THEMES,onEvent:e=>{if(e.type==='sound')sfx(e.kind);if(e.type==='motion')recordMotion(e.player,e.from,e.to,e.distance)}});
 const {board,groups,themes,cardData,P,living,own,groupIds,complete,color,mortgage,redeem,rent,logKind,log,advance,settle,processQueue,sendJail,move,land,drawCard,applyCard,roll,buy,startAuction,auctionStep,bankrupt,stocks,buildOK,sellOK,mortgageOK,manager,manageAllowed,tradeable,actingIndex,actingBot,aiValue,reserve,botAction}=engine;
 const renderEventLog=mountEventLog($('#log'));
+const renderPlayersPanel=mountPlayersPanel($('#playersPanel'));
 let devSession=null;
 const session=createLocalSession({
   getStorage:()=>localStorage,
@@ -41,7 +41,7 @@ function setup(){
   modal('<div class="head"><div><div class="eyebrow">НОВАЯ ПАРТИЯ</div><h2>Кто будет владеть Кипром?</h2></div>'+(old?closeBtn:'')+'</div><p>Выберите соперников и фигурки. Можно играть одному, с друзьями или смешивать людей и компьютеров.</p><div class="setupcontrols"><div><label for="mode">Режим</label><select id="mode"><option value="cpu">Против компьютера</option><option value="local">Все за одним экраном</option><option value="custom">Смешанный</option></select></div><div><label for="count">Игроков</label><select id="count">'+[2,3,4,5,6].map(n=>'<option>'+n+'</option>').join('')+'</select></div></div><label for="setupTheme">Тема игрового поля</label><select id="setupTheme">'+themeOptions()+'</select><div id="names"></div><p class="subtle">Нажмите на фигурку, чтобы выбрать её. Занятые фигурки меняются местами.</p><div id="setupError" role="alert" aria-live="polite"></div>'+(old?'<p class="notice restart-note">Новая партия заменит текущую сохранённую игру. Чтобы продолжить старую партию, закройте это окно.</p>':'')+'<button type="button" id="startGame" class="wide">Начать игру · €1 600 каждому</button>');
   $('#dialog').classList.add('setup-dialog');
   function autoNames(i,bot){if(/^(Игрок|Компьютер) ?\d*$/.test(cfg[i].name))cfg[i].name=bot?'Компьютер '+i:'Игрок '+(i+1);cfg[i].bot=bot}
-  function draw(){let root=$('#names');root.innerHTML=cfg.slice(0,count).map((p,i)=>'<div class="setup-player"><div class="setuprow">'+tokenHTML(p.token,'big')+'<div class="setup-name"><label>Игрок '+(i+1)+'</label><input maxlength="24" data-name="'+i+'" aria-label="Имя игрока '+(i+1)+'" value="'+esc(p.name)+'"></div><div class="setup-type"><label>Тип</label><select data-type="'+i+'"><option value="human" '+(!p.bot?'selected':'')+'>Человек</option><option value="bot" '+(p.bot?'selected':'')+'>Компьютер</option></select></div></div><div class="token-picker" role="group" aria-label="Фигурка игрока '+(i+1)+'">'+tokenNames.map((name,k)=>'<button type="button" class="pick '+(p.token===k?'selected':'')+'" data-player="'+i+'" data-figure="'+k+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(p.token===k)+'">'+tokenHTML(k)+'<span>'+name+'</span></button>').join('')+'</div></div>').join('');
+  function draw(){let root=$('#names');root.innerHTML=cfg.slice(0,count).map((p,i)=>'<div class="setup-player"><div class="setuprow">'+tokenHTML(p.token,'big')+'<div class="setup-name"><label>Игрок '+(i+1)+'</label><input maxlength="24" data-name="'+i+'" aria-label="Имя игрока '+(i+1)+'" value="'+esc(p.name)+'"></div><div class="setup-type"><label>Тип</label><select data-type="'+i+'"><option value="human" '+(!p.bot?'selected':'')+'>Человек</option><option value="bot" '+(p.bot?'selected':'')+'>Компьютер</option></select></div></div><div class="token-picker" role="group" aria-label="Фигурка игрока '+(i+1)+'">'+playerTokens.map(({name},k)=>'<button type="button" class="pick '+(p.token===k?'selected':'')+'" data-player="'+i+'" data-figure="'+k+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(p.token===k)+'">'+tokenHTML(k)+'<span>'+name+'</span></button>').join('')+'</div></div>').join('');
     root.querySelectorAll('[data-name]').forEach(e=>e.oninput=()=>cfg[+e.dataset.name].name=e.value);
     root.querySelectorAll('[data-type]').forEach(e=>e.onchange=()=>{autoNames(+e.dataset.type,e.value==='bot');$('#mode').value='custom';draw()});
     root.querySelectorAll('[data-figure]').forEach(e=>e.onclick=()=>{const i=+e.dataset.player,k=+e.dataset.figure,old=cfg[i].token,other=cfg.findIndex((x,n)=>x.token===k&&n!==i);if(other>=0)cfg[other].token=old;cfg[i].token=k;sfx('click');draw()});
@@ -63,7 +63,10 @@ function setup(){
     }
   };draw()
 }
-function tokenHTML(i,size=''){return '<span class="token '+size+'" data-token="'+i+'" style="background-position:'+((i%3)*50)+'% '+(i>=3?100:0)+'%;border-color:'+tokenColors[i]+'" title="'+tokenNames[i]+'"></span>'}
+function tokenHTML(i,size=''){
+  const {title,style:{backgroundPosition,borderColor}}=tokenAppearance(i);
+  return '<span class="token '+size+'" data-token="'+i+'" style="background-position:'+backgroundPosition+';border-color:'+borderColor+'" title="'+title+'"></span>';
+}
 function tileRect(j){let corner=15.4,step=(100-2*corner)/9;if(j===0)return [0,100-corner,corner,corner];if(j===10)return [100-corner,100-corner,corner,corner];if(j===20)return [100-corner,0,corner,corner];if(j===30)return [0,0,corner,corner];let side=Math.floor(j/10),n=j%10-1;if(side===0)return [corner+n*step,100-corner,step,corner];if(side===1)return [100-corner,100-corner-(n+1)*step,corner,step];if(side===2)return [100-corner-(n+1)*step,0,step,corner];return [0,corner+n*step,corner,step]}
 function renderBoard(){
   let el=$('#board'),t=themes[engine.skin],custom=engine.skin!=='classic';
@@ -82,7 +85,7 @@ function renderBoard(){
       let icon=b.type==='property'?t.icon:({start:'☀️',transport:'✈️',utility:'⚡',chance:'❔',daily:'✉️',beach:'🏖️',tax:'💶',migration:'📋',inspect:'🛂'}[b.type]||'');
       html='<span class="skin-label"><span class="skin-icon">'+icon+'</span><strong>'+esc(b.n)+'</strong><small>'+(b.p?money(b.p):b.amount?money(b.amount):'')+'</small></span>';
     }
-    if(engine.state){let tokens=engine.state.players.filter(p=>!p.dead&&p.pos===j).map(p=>tokenHTML(p.token,'tiny')).join('');html+='<span class="markers">'+tokens+'</span>'+(a.owner!==null?'<span class="owner" style="background:'+tokenColors[engine.state.players[a.owner].token]+'">'+(a.mortgage?'🔒 ':a.level===5?'★ ':a.level?'⌂'+a.level+' ':'')+esc(engine.state.players[a.owner].name)+'</span>':'')}
+    if(engine.state){let tokens=engine.state.players.filter(p=>!p.dead&&p.pos===j).map(p=>tokenHTML(p.token,'tiny')).join('');html+='<span class="markers">'+tokens+'</span>'+(a.owner!==null?'<span class="owner" style="background:'+playerTokens[engine.state.players[a.owner].token]?.color+'">'+(a.mortgage?'🔒 ':a.level===5?'★ ':a.level?'⌂'+a.level+' ':'')+esc(engine.state.players[a.owner].name)+'</span>':'')}
     button.innerHTML=html;el.append(button)
   })
 }
@@ -92,7 +95,16 @@ function btn(label,kind='primary',disabled=false,id=''){return '<button class="'
 function render(){
 $('#saveStatus').textContent=saveMessages[session.saveStatus];
 renderEventLog({entries:engine.state?.log??null,classifyLegacyEntry:logKind});
-renderBoard();if(typeof window!=='undefined')window.SigaMobile?.onRender(engine.state?P().pos:null);if(!engine.state){$('#round').textContent='Новая партия';$('#current').innerHTML='<div class="person"><h2>Добро пожаловать!</h2></div>';$('#action').innerHTML='<button class="wide" id="begin">Начать игру</button>';$('#begin').onclick=setup;$('#players').innerHTML='<p class="muted">Добавьте 2–6 игроков.</p>';$('#owned').innerHTML='<p class="muted">Собственность появится в игре.</p>';$('#manageBtn').disabled=true;return}
+const state=engine.state;
+renderPlayersPanel({
+  roster:state?{
+    players:state.players.map(({name,token,cash,bot,dead,jail,free},i)=>({name,token,cash,bot,dead,jail,free,ownedCount:own(i).length})),
+    currentIndex:state.cur,
+    activeCount:living().length
+  }:null,
+  formatMoney:money
+});
+renderBoard();if(typeof window!=='undefined')window.SigaMobile?.onRender(engine.state?P().pos:null);if(!engine.state){$('#round').textContent='Новая партия';$('#current').innerHTML='<div class="person"><h2>Добро пожаловать!</h2></div>';$('#action').innerHTML='<button class="wide" id="begin">Начать игру</button>';$('#begin').onclick=setup;$('#owned').innerHTML='<p class="muted">Собственность появится в игре.</p>';$('#manageBtn').disabled=true;return}
 let p=P();$('#round').textContent='Раунд '+engine.state.round+' · ход '+engine.state.turn;$('#current').innerHTML='<div class="person">'+tokenHTML(p.token,'big')+'<div><h2>'+esc(p.name)+(p.bot?' <span class="bot-tag">КОМП</span>':'')+'</h2><p>'+money(p.cash)+' · '+esc(board[p.pos].n)+'</p></div></div>';$('#dice').innerHTML=engine.state.dice.map(x=>'<span aria-label="Кубик '+x+'">'+(['–','⚀','⚁','⚂','⚃','⚄','⚅'][x]||'–')+'</span>').join('');
 let act='',extra='';const action=(label,id,kind='primary',disabled=false)=>btn(label,kind,disabled,id);
 switch(engine.state.phase){
@@ -124,7 +136,7 @@ bind('bankrupt',()=>{
   $('#confirmBankrupt').onclick=()=>{closeDialog();perform(bankrupt)};
 });
 bind('restart',setup);
-$('#playersCount').textContent=living().length+' из '+engine.state.players.length;$('#players').innerHTML=engine.state.players.map((q,i)=>'<div class="player '+(i===engine.state.cur?'on ':'')+(q.dead?'dead':'')+'">'+tokenHTML(q.token)+'<div><strong>'+esc(q.name)+(q.bot?' <span class="bot-tag">КОМП</span>':'')+'</strong><small>'+(q.dead?'Банкрот':q.jail?'Миграция':own(i).length+' объектов')+(q.free?' · 🎫':'')+'</small></div><span class="money">'+money(q.cash)+'</span></div>').join('');let m=manager();$('#owned').innerHTML=own(m).length?'<div class="ownedlist">'+own(m).map(j=>'<button class="chip" data-inspect="'+j+'" style="--c:'+color(j)+'">'+esc(board[j].n)+(engine.state.assets[j].mortgage?' 🔒':engine.state.assets[j].level?' · '+engine.state.assets[j].level:'')+'</button>').join('')+'</div>':'<p class="muted">Пока нет купленных объектов.</p>';document.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>inspect(+b.dataset.inspect));$('#manageBtn').disabled=!manageAllowed()||actingBot()||busy;}
+let m=manager();$('#owned').innerHTML=own(m).length?'<div class="ownedlist">'+own(m).map(j=>'<button class="chip" data-inspect="'+j+'" style="--c:'+color(j)+'">'+esc(board[j].n)+(engine.state.assets[j].mortgage?' 🔒':engine.state.assets[j].level?' · '+engine.state.assets[j].level:'')+'</button>').join('')+'</div>':'<p class="muted">Пока нет купленных объектов.</p>';document.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>inspect(+b.dataset.inspect));$('#manageBtn').disabled=!manageAllowed()||actingBot()||busy;}
 function rules(){modal('<div class="head"><h2>Как играть</h2>'+closeBtn+'</div><p>Ваш остров, ваши правила… почти. Скупайте недвижимость, собирайте аренду и стройте виллы.</p><h3>Ход</h3><p>Бросьте 2 кубика, выполните действие клетки. Дубль — дополнительный бросок; три подряд отправляют в миграцию. Старт приносит €200.</p><h3>Собственность</h3><p>Свободную недвижимость купите или выставьте на аукцион. Чужая недвижимость приносит владельцу аренду. Соберите всю цветовую группу для двойной базовой аренды и строительства.</p><h3>Строительство и управление</h3><p>Стройте равномерно до 4 вилл, затем резорт. В управлении можно продать постройки за половину цены, заложить объект за 50% стоимости, выкупить его с комиссией 10% или обменять собственность.</p><h3>Миграция</h3><p>Заплатите €50, используйте карточку освобождения или выбросьте дубль. После третьей неудачной попытки оплата обязательна.</p><h3>Победа</h3><p>Если не можете заплатить, продайте постройки, заложите объекты или договоритесь о продаже. При невозможности погасить долг объявите банкротство. Последний оставшийся игрок побеждает.</p><p class="subtle">Партия сохраняется в этом браузере. Режим: 2–6 игроков за одним устройством, включая компьютерных соперников. Выбор фигурок — при создании партии.</p>')}
 /* Sound effects, animated movement and computer opponents. */
 let busy=false, captureMotion=false, motions=[], audioCtx=null, soundOn=true, unlocked=false;
