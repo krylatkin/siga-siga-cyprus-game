@@ -11,16 +11,17 @@
   }
   function enter(){
     if(busy||!engine.state||devSession)return;
-    clearTimeout(botTimer);
-    devSession={state:engine.state,skin:engine.skin};
+    session.cancelBot();
+    devSession={state:engine.state,skin:engine.skin,soundOn};
     engine.restore(JSON.parse(JSON.stringify(engine.state)),engine.skin);
-    selectedPlayer=engine.state.cur;paint();render();open();
+    selectedPlayer=engine.state.cur;paint();session.refresh();open();
   }
   function exit(){
     if(busy||!devSession)return;
     const saved=devSession;devSession=null;
     engine.restore(saved.state,saved.skin);selectedPlayer=null;
-    closeDialog();paint();render();
+    soundOn=saved.soundOn;
+    closeDialog();paint();paintSound();session.refresh();
   }
   function open(){
     if(busy||!engine.state)return;
@@ -37,10 +38,10 @@
     modal('<div class="head"><div><div class="eyebrow">ТЕСТОВАЯ КОПИЯ</div><h2>Панель разработчика</h2></div>'+closeBtn+'</div><p class="subtle">Раунд '+s.round+' · фаза '+esc(s.phase)+' · изменения не сохраняются в обычную партию. ИИ на паузе, шаг запускается вручную.</p><div id="devError" role="status" aria-live="polite"></div><label for="devPlayer">Игрок</label><select id="devPlayer">'+playerOptions+'</select><div class="dev-box"><h3>Баланс</h3><div class="dev-inline"><input id="devCash" type="number" min="0" max="1000000" step="1" value="'+s.players[selectedPlayer].cash+'" aria-label="Баланс в евро"><button id="devBalance">Установить</button></div></div><div class="dev-box"><h3>Положение</h3><label for="devCell">Клетка (выполнить её действие)</label><select id="devCell">'+cellOptions+'</select><button id="devTeleport" class="wide secondary">Переместить</button></div><div class="dev-box"><h3>Фиксированный бросок</h3><div class="dev-inline"><select id="devDie1" aria-label="Первый кубик">'+diceOptions+'</select><select id="devDie2" aria-label="Второй кубик">'+diceOptions+'</select><button id="devRoll" '+(s.phase==='roll'?'':'disabled')+'>Бросить</button></div><p class="subtle">Доступно в фазе броска текущего игрока. Срабатывают обычные правила, включая дубли.</p></div><div class="dev-box"><h3>Готовые сценарии</h3><div class="dev-scenarios">'+scenarios.map(([key,label])=>'<button class="secondary" data-scenario="'+key+'">'+label+'</button>').join('')+'</div></div><div class="dev-inline"><button id="devStep" class="secondary" '+(actingBot()&&s.phase!=='won'?'':'disabled')+'>Шаг ИИ</button><button id="devExit" class="danger">Вернуться к партии</button></div>');
     function fail(msg){$('#devError').textContent=msg;}
     $('#devPlayer').onchange=()=>{selectedPlayer=+$('#devPlayer').value;open()};
-    $('#devBalance').onclick=()=>{const v=$('#devCash').value;if(v===''||!engine.debugBalance(selectedPlayer,Number(v))){fail('Введите целое число от 0 до 1 000 000.');return}render();fail('Баланс обновлён.');};
+    $('#devBalance').onclick=()=>{const v=$('#devCash').value;if(v===''||!engine.debugBalance(selectedPlayer,Number(v))){fail('Введите целое число от 0 до 1 000 000.');return}session.changed();fail('Баланс обновлён.');};
     $('#devTeleport').onclick=()=>{const cell=+$('#devCell').value;closeDialog();perform(()=>engine.debugTeleport(selectedPlayer,cell))};
     $('#devRoll').onclick=()=>{const ds=[+$('#devDie1').value,+$('#devDie2').value];closeDialog();perform(()=>engine.roll(ds),true)};
-    document.querySelectorAll('[data-scenario]').forEach(b=>b.onclick=()=>{if(!engine.debugScenario(b.dataset.scenario)){fail('Нужны два активных игрока. Начните чистую тестовую партию.');return}closeDialog();render()});
+    document.querySelectorAll('[data-scenario]').forEach(b=>b.onclick=()=>{if(!engine.debugScenario(b.dataset.scenario)){fail('Нужны два активных игрока. Начните чистую тестовую партию.');return}closeDialog();session.changed()});
     $('#devStep').onclick=()=>{closeDialog();perform(botAction,s.phase==='roll')};
     $('#devExit').onclick=exit;
   }

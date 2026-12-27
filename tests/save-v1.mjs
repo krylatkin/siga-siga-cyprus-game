@@ -7,8 +7,8 @@ const actionButtons = { roll: 'roll', auction: 'pass', debt: 'debtManage', card:
 
 async function load(storage) {
   const expected = JSON.parse(storage.get(key));
-  const game = await loadAdapter({ storage });
-  const { engine, get, render, timers } = game;
+  const game = await loadAdapter({ storage, reducedMotion: true });
+  const { engine, get, render, perform, timers } = game;
   const snapshot = () => JSON.parse(JSON.stringify(engine.state));
   function unchanged(before) {
     assert.deepEqual(snapshot(), before);
@@ -40,8 +40,8 @@ async function load(storage) {
       assert.deepEqual(JSON.parse(storage.get(key)), snapshot(), 'Action was not saved');
       return load(storage);
     },
-    resume(action) {
-      action(engine);
+    async resume(action) {
+      await perform(() => action(engine));
       const result = snapshot();
       render();
       unchanged(result);
@@ -131,11 +131,15 @@ function check(game, phase, actor, balances) {
   const before = game.snapshot();
   assert.equal(before.after, 'finish');
   assert.deepEqual(before.queue.map(d => [d.from, d.to, d.amount]), [[2, 0, 25], [3, 0, 25]]);
-  const second = await game.resume(e => e.manageAction('mortgage', 1));
+  game.get('#debtManage').onclick();
+  game.manageAction('mortgage', 1);
+  const second = await game.reload();
   check(second, 'debt', 3, [1650, 1575, 10, 0]);
   assert.deepEqual(second.snapshot().queue, before.queue.slice(1));
   assert.equal(second.snapshot().after, 'finish');
-  const done = await second.resume(e => e.manageAction('mortgage', 2));
+  second.get('#debtManage').onclick();
+  second.manageAction('mortgage', 2);
+  const done = await second.reload();
   check(done, 'end', 0, [1675, 1575, 10, 15]);
   assert.deepEqual(done.snapshot().queue, []);
   assert.equal(done.snapshot().after, null);
@@ -149,7 +153,8 @@ function check(game, phase, actor, balances) {
   const { draw, decks } = game.snapshot();
   assert.deepEqual(draw, { deck: 'daily', idx: 5 });
   assert.match(game.get('#action').innerHTML, /Pink Slip одобрен/);
-  const done = await game.resume(e => e.applyCard());
+  await game.get('#card').onclick();
+  const done = await game.reload();
   check(done, 'end', 0, [1650, 1600]);
   assert.equal(done.snapshot().draw, null);
   assert.deepEqual(done.snapshot().decks, { chance: decks.chance, daily: [...decks.daily, 5] });

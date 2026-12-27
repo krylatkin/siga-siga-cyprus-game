@@ -99,16 +99,18 @@ function createDocument() {
 }
 
 // A reload shares only the supplied storage. Simulations skip startup and rendering.
-async function loadAdapter({ storage = new Map(), math = Math, start = true } = {}) {
+async function loadAdapter({ storage = new Map(), math = Math, start = true, reducedMotion = false } = {}) {
   const document = createDocument();
   const timers = new Set();
+  const timerStarts = [];
   const context = vm.createContext({
     console, Math: math, document,
     window: { innerHeight: 900, scrollY: 0, addEventListener() {} },
-    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    matchMedia: query => ({ matches: reducedMotion && query === '(prefers-reduced-motion: reduce)', addEventListener() {} }),
     setTimeout(callback, delay) {
       const timer = { callback, delay };
       timers.add(timer);
+      timerStarts.push(timer);
       return timer;
     },
     clearTimeout(timer) { timers.delete(timer); },
@@ -127,8 +129,8 @@ async function loadAdapter({ storage = new Map(), math = Math, start = true } = 
     context.render = () => {};
   }
   return {
-    ...vm.runInContext('({ engine, fresh, render, switchTheme, formatLog })', context),
-    dev: context.window.SigaDeveloper, get: document.querySelector, storage, timers
+    ...vm.runInContext('({ engine, fresh, render, perform, manageAction, switchTheme, formatLog })', context),
+    dev: context.window.SigaDeveloper, get: document.querySelector, storage, timers, timerStarts
   };
 }
 
