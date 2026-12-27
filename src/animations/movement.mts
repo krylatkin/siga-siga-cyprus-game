@@ -29,6 +29,8 @@ export async function animateClassicMotion(
   marker.className = 'moving-token';
   marker.append(createClassicToken(document, token, 'big'));
 
+  const island = board.dataset.graphics === '2d';
+  let last: HTMLElement | null = null;
   function position(index: number) {
     const [left, top] = tileCenter(index);
     marker.style.left = `${left}%`;
@@ -47,11 +49,32 @@ export async function animateClassicMotion(
     marker.style.transitionDuration = `${speed * run.scale}ms`;
     for (const index of route) {
       if (run.skipped()) return;
+      if (island) {
+        last?.classList.remove('trail');
+        last = board.querySelector<HTMLElement>(`[data-cell="${index}"]`);
+        last?.classList.add('trail');
+        marker.firstElementChild?.animate?.([
+          { transform: 'translateY(0)' },
+          { transform: 'translateY(-32%) scale(1.12)' },
+          { transform: 'translateY(0)' },
+        ], { duration: speed * run.scale, easing: 'ease-in-out' });
+      }
       position(index);
       step();
       await run.wait(speed);
     }
+    if (island && !run.skipped()) {
+      const ring = document.createElement('div');
+      ring.className = 'landing';
+      ring.style.left = marker.style.left;
+      ring.style.top = marker.style.top;
+      ring.style.animationDuration = 450 * run.scale + 'ms';
+      ring.addEventListener('animationend', () => ring.remove(), { once: true });
+      ring.addEventListener('animationcancel', () => ring.remove(), { once: true });
+      board.append(ring);
+    }
   } finally {
+    last?.classList.remove('trail');
     marker.remove();
     if (stationary) stationary.style.visibility = previousVisibility;
   }

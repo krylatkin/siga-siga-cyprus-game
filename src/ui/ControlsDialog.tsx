@@ -4,7 +4,7 @@ import { version } from '../../package.json' with { type: 'json' };
 import { DialogHeader } from './DialogHeader.tsx';
 import { LanguagePreference } from './LanguagePreference.tsx';
 
-type Setting = 'animation' | 'speed' | 'sound';
+type Setting = 'graphics' | 'animation' | 'speed' | 'sound';
 type Mode = 'manual' | 'simple' | 'full';
 export type ControlsProps = {
   choices: Record<Setting, readonly string[]>;
@@ -24,11 +24,11 @@ export function ControlsDialog(props: ControlsProps & { onClose: () => void }) {
     <DialogHeader eyebrow={'v' + version} title={t('title')} onClose={props.onClose} />
     <div className="play-settings">
       <div><LanguagePreference /></div>
-      {(['animation', 'speed', 'sound'] as const).map(key =>
+      {(['graphics', 'animation', 'speed', 'sound'] as const).map(key =>
         <label key={key}>{t(key)}
           <select id={'pref-' + key} defaultValue={props.initial[key]}
             onChange={event => props.onPreference(key, event.currentTarget.value)}>
-            {props.choices[key].map(value => <option key={value} value={value}>{t(value)}</option>)}
+            {props.choices[key].map(value => <option key={value} value={value}>{key === 'graphics' ? (value === '2d' ? '2D' : 'Classic') : t(value)}</option>)}
           </select>
         </label>)}
       {props.humans.length > 0 && <div className="auto-options">

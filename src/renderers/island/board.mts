@@ -1,0 +1,64 @@
+/// <reference types="vite/client" />
+import harbour from './harbour.svg?raw';
+import { mountClassicBoard, type ClassicBoardSnapshot } from '../classic/board.mts';
+
+type Snapshot = ClassicBoardSnapshot & { brand: string; subtitle: string };
+const icons: Record<string, string> = {
+  start: '➜', transport: '✈︎', utility: 'ϟ', chance: '?', daily: '✉︎',
+  beach: '☀︎', tax: '€', migration: '⚑', inspect: '☷',
+};
+
+export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mountClassicBoard>[1]) {
+  const paint = mountClassicBoard(board, onSelect);
+  const doc = board.ownerDocument;
+  let scene: HTMLElement | undefined;
+
+  function island(snapshot: Snapshot) {
+    if (!scene) {
+      scene = doc.createElement('div');
+      scene.className = 'harbour';
+      scene.setAttribute('aria-hidden', 'true');
+      // Only bundled artwork goes through the HTML parser.
+      scene.innerHTML = harbour;
+      scene.append(doc.createElement('strong'), doc.createElement('small'));
+      board.append(scene);
+    }
+    scene.querySelector('strong')!.textContent = snapshot.brand;
+    scene.querySelector('small')!.textContent = snapshot.subtitle;
+    board.querySelectorAll<HTMLButtonElement>('.tile').forEach((tile, index) => {
+      const cell = snapshot.cells[index];
+      tile.classList.add('lot', index % 10 === 0 ? 'corner' : Math.floor(index / 10) % 2 ? 'side' : 'end');
+      tile.dataset.kind = cell.kind;
+      const label = doc.createElement('span');
+      label.className = 'lot-label';
+      const badge = doc.createElement('b');
+      badge.textContent = cell.kind === 'property' && cell.icon ? cell.icon :
+        index === 16 || index === 35 ? '⚓︎' : index === 29 ? '≈' : icons[cell.kind] ?? '';
+      if (cell.kind === 'property' && !cell.icon) badge.className = 'villa-icon';
+      const name = doc.createElement('strong');
+      if (cell.name.split(/[ -]/).some(word => word.length >= 9)) name.className = 'long-name';
+      name.textContent = cell.name;
+      const price = doc.createElement('small');
+      price.textContent = cell.price || cell.amount;
+      label.append(badge, name, price);
+      tile.prepend(label);
+      if (cell.owner) {
+        tile.title += ' · ' + tile.querySelector('.owner')!.textContent;
+        tile.setAttribute('aria-label', tile.title);
+      }
+    });
+  }
+
+  return (snapshot: Snapshot, mode: 'classic' | '2d') => {
+    if (mode === '2d') {
+      paint({ ...snapshot, center: null });
+      island(snapshot);
+    } else {
+      board.querySelectorAll('.landing').forEach(ring => ring.remove());
+      scene?.remove();
+      scene = undefined;
+      paint(snapshot);
+    }
+    board.dataset.graphics = mode;
+  };
+}
