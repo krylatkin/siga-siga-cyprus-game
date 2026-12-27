@@ -76,7 +76,7 @@
 | Создание и перезапуск партии | [SetupDialog.tsx](../src/ui/SetupDialog.tsx), [game.js](../src/game.js) · `setup`, `fresh` | [test-siga-start.mjs](../tests/test-siga-start.mjs), [dialogs.mjs](../tests/dialogs.mjs) |
 | Нативное окно, правила, осмотр, управление, сделки и банкротство | [GameDialogs.tsx](../src/ui/GameDialogs.tsx), [game.js](../src/game.js), [bootstrap.js](../src/bootstrap.js) | [dialogs.mjs](../tests/dialogs.mjs), [save-v1.mjs](../tests/save-v1.mjs), [turn-panel.mjs](../tests/turn-panel.mjs) |
 | Бросок, покупка, долги, сделки, восстановление | [engine.mjs](../src/engine.mjs) · `createGameEngine`, `restore` | [engine.mjs](../tests/engine.mjs) |
-| Команды людей и ботов, состояние v1 и тестовая копия | [commands.mts](../src/engine/commands.mts), [state.mts](../src/engine/state.mts), [local-session.mts](../src/session/local-session.mts) | [commands.mjs](../tests/commands.mjs) |
+| Команды людей и ботов, состояние v1 и тестовая копия | [commands.mts](../src/engine/commands.mts), [state.mts](../src/engine/state.mts), [local-session.mts](../src/session/local-session.mts) | [commands.test.mjs](../tests/commands.test.mjs) · `npm run test:unit` |
 | Загрузка и продолжение v1 | [bootstrap.js](../src/bootstrap.js), [storage.mts](../src/session/storage.mts), [engine.mjs](../src/engine.mjs) · `restore` | [save-v1.mjs](../tests/save-v1.mjs) |
 | Запись партии, повторная отрисовка и таймер | [local-session.mts](../src/session/local-session.mts), [bot-scheduler.mts](../src/session/bot-scheduler.mts), [game.js](../src/game.js) · `perform` | [session.mjs](../tests/session.mjs) |
 | Ходы ботов | [engine.mjs](../src/engine.mjs) · `botAction` | [test-siga-v2.mjs](../tests/test-siga-v2.mjs) |
