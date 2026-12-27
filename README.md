@@ -19,7 +19,7 @@ npm run dev
 - [План локализации и правила перевода](docs/LOCALIZATION.md)
 - [Графика, камера и анимации](docs/GRAPHICS.md) · [Проект онлайн-партии](docs/MULTIPLAYER.md)
 - [Формат сохранений v1 и сценарии совместимости](docs/SAVE_FORMAT.md)
-- Ревью · [Этап 1 — сохранения v1](docs/reviews/stage-01-save-compatibility.md) · [Этап 2 — запуск интерфейса](docs/reviews/stage-02-browser-bootstrap.md) · [Этап 3 — сборка](docs/reviews/stage-03-vite-typescript.md)
+- Ревью · [Этап 1 — сохранения v1](docs/reviews/stage-01-save-compatibility.md) · [Этап 2 — запуск интерфейса](docs/reviews/stage-02-browser-bootstrap.md) · [Этап 3 — сборка](docs/reviews/stage-03-vite-typescript.md) · [Этап 8 — панель хода](docs/reviews/stage-08-react-turn-panel.md)
 - [Архитектура](ARCHITECTURE.md) · [Журнал решений](docs/DECISIONS.md)
 - [Разработка и выпуск](DEVELOPMENT.md) · [Как вносить изменения](CONTRIBUTING.md)
 - [Карта проекта и тестов](docs/PROJECT_MAP.md) · [Инструкции для агентов](AGENTS.md)

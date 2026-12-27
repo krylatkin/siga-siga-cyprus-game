@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import { loadAdapter } from './helpers/browser.cjs';
 const t = await loadAdapter();
-const { dev, storage, get } = t;
-get('#mode').value = 'local';
-get('#mode').onchange();
-get('#startGame').onclick();
+const { dev, storage, get, changeControl } = t;
+await changeControl('#mode', 'local');
+get('#startGame').click();
 await t.perform(()=>t.engine.debugBalance(0,1234));
 const normal=storage.get('siga-siga-game-v1');assert(normal);
 dev.enter();assert(dev.isActive());t.engine.debugBalance(0,5);t.engine.debugScenario('auction');t.switchTheme('food');t.render();assert.equal(storage.get('siga-siga-game-v1'),normal);assert.equal(storage.get('siga-skin'),undefined);assert.equal(t.engine.skin,'food');
