@@ -1,13 +1,15 @@
 {
   "compilerOptions": {
     "target": "ES2023",
-    "lib": ["ES2023"],
-    "module": "NodeNext",
+    "lib": ["ES2023", "DOM"],
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
     "types": ["node"],
     "strict": true,
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["vite.config.mts", "src/engine/**/*.mts", "src/session/**/*.mts"]
+  "include": ["vite.config.mts", "src/engine/**/*.mts", "src/session/**/*.mts", "src/ui/**/*.tsx"]
 }
