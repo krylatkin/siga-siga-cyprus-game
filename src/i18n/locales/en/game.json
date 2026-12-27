@@ -1,5 +1,14 @@
 {
   "controls": {
+    "gameTab": "Game",
+    "soundTab": "Sound",
+    "motionTab": "Animation",
+    "volume": "Volume",
+    "preview": "Preview sound",
+    "follow": "Follow the token",
+    "ambient": "Animate the sea and sailboat in 2D",
+    "settings": "Settings",
+    "autoLater": "Auto-play is available after you start a game.",
     "graphics": "Graphics", "graphicsError": "2D board unavailable. Classic is active.",
     "open": "⚙ Settings",
     "title": "Speed and controls",

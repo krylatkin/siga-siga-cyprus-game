@@ -40,6 +40,7 @@
     viewport.scrollTop = normalized.y * newW - local.y;
   }
   function follow(index, force = false) {
+    if (!force && typeof preferences !== 'undefined' && !preferences.follow) return;
     if (!mobile.matches || scale === 1 || pinch || !Number.isInteger(index)) return;
     const [x,y] = tileCenter(index);
     const w = actualWidth(), left = x*w/100, top = y*w/100;
@@ -61,6 +62,10 @@
     if (!selected) return;
     sidebar.dataset.tab = key;
     tabs.forEach(b => b.setAttribute('aria-pressed',String(b.dataset.mobileTab === key)));
+    if (key === 'board') {
+      if (reveal) window.scrollTo(0, 0);
+      return;
+    }
     if (reveal && window.getComputedStyle(dock).position === 'fixed') {
       const panel = document.getElementById(selected.getAttribute('aria-controls'));
       const heading = panel.querySelector('.panelhead');
@@ -74,7 +79,7 @@
   fit.onclick = () => setZoom(1);
   locate.onclick = () => {if (current === null) return; if (scale < 2) setZoom(2); follow(current,true);};
   tabs.forEach(b => b.onclick = () => setTab(b.dataset.mobileTab, true));
-  setTab('players');
+  setTab('board');
   const distance = (a,b) => Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
   function midpoint(a,b) {const r=bounds();return {x:(a.clientX+b.clientX)/2-r.left,y:(a.clientY+b.clientY)/2-r.top};}
   viewport.addEventListener('touchstart', e => {

@@ -45,7 +45,7 @@
     $('#devExit').onclick=exit;
   }
   btn.onclick=()=>open(btn);badgeBtn.onclick=()=>open(badgeBtn);
-  document.addEventListener('keydown',e=>{if(e.altKey&&e.shiftKey&&e.code==='KeyD'){e.preventDefault();open()}});
+  document.addEventListener('keydown',e=>{if(!dialog.open&&e.altKey&&e.shiftKey&&e.code==='KeyD'){e.preventDefault();open()}});
   paint();
   // Small entry point for automated integration tests.
   window.SigaDeveloper={open,enter,exit,isActive:()=>!!session.isTest()};

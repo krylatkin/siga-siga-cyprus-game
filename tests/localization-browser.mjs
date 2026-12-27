@@ -21,7 +21,7 @@ blocked.get('#startGame').click();
 assert.equal(blocked.get('#roll').textContent, 'Roll dice');
 assert.equal(blocked.get('#log strong').textContent, '€1,600');
 blocked.get('#settingsBtn').click();
-assert.equal(blocked.get('#dialogTitle').textContent, 'Speed and controls');
+assert.equal(blocked.get('#dialogTitle').textContent, 'Settings');
 blocked.get('#closeDialog').click();
 blocked.get('#rulesBtn').click();
 await blocked.changeControl('#languageSelect', 'el');

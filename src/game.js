@@ -9,13 +9,17 @@ const choices = {
   speed: ['regular', 'quick', 'turbo'],
   sound: ['classic', 'soft', 'wood'],
 };
-const preferences = { graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
+const preferences = { volume: 100, follow: true, ambient: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
 try {
   const saved = JSON.parse(localStorage.getItem('siga-controls'));
+  if (Number.isInteger(saved?.volume) && saved.volume >= 0 && saved.volume <= 100) preferences.volume = saved.volume;
+  for (const key of ['follow', 'ambient']) if (typeof saved?.[key] === 'boolean') preferences[key] = saved[key];
   for (const [key, values] of Object.entries(choices)) {
     if (values.includes(saved?.[key])) preferences[key] = saved[key];
   }
 } catch {}
+soundEffects.volume = preferences.volume;
+document.body.dataset.ambient = String(preferences.ambient);
 soundEffects.profile = preferences.sound;
 let automatic = null;
 let busy = false;
@@ -43,7 +47,11 @@ const { perform, onEvent } = createActionRunner({
       index => window.SigaMobile?.follow(index), () => sfx('step'));
   },
   failed(error) { console.error(error); automatic = null; actionFailed = true; },
-  finish() { currentAnimation = null; session.refresh(); },
+  finish() {
+    currentAnimation = null;
+    session.refresh();
+    if (dialog.open && dialogKind === 'menu') openMenu();
+  },
 });
 const engine = createGameEngine({ themeConfig: SIGA_THEMES, onEvent });
 const {board, groups, themes, tradeable, logKind, cardData, P, living, own, color, mortgage, redeem, stocks, buildOK, sellOK, mortgageOK, manager, manageAllowed, actingIndex, actingBot} = engine;
@@ -56,6 +64,23 @@ const dialog = $('#dialog');
 const developerDialogBody = $('#developerDialogBody');
 const renderGameDialog = mountGameDialogs($('#dialogBody'), closeDialog, money);
 let dialogKind = null;
+let returnToMenu = false;
+
+function openMenu(opener) {
+  if (session.isTest()) return;
+  currentAnimation?.skip();
+  returnToMenu = false;
+  const state = engine.state;
+  const actor = state && state.players[actingIndex() ?? state.cur];
+  showGameDialog({
+    kind: 'menu',
+    game: actor ? { round: state.round, turn: state.turn, name: actor.name, token: actor.token } : null,
+    onNew: () => setup(),
+    onSettings: () => openControls(),
+    onRules: () => showGameDialog({ kind: 'rules' }),
+  }, opener);
+}
+
 let dialogOpener = null;
 let turnView=null;
 const session=createLocalSession({
@@ -96,6 +121,9 @@ function prepareDialog(kind, opener) {
   const opening = !dialog.open;
   if (opening) dialogOpener = opener ?? document.activeElement;
   // A native close event may still be pending when a new dialog opens.
+  returnToMenu = !opening && dialogKind === 'menu' && kind !== 'menu';
+  dialog.classList.toggle('menu-dialog', kind === 'menu');
+  dialog.classList.toggle('settings-dialog', kind === 'settings');
   const switching = opening || dialogKind !== kind;
   if (switching) clearDialogContent();
   dialogKind = kind;
@@ -107,7 +135,7 @@ function showDialog(switching) {
   if (switching) dialog.scrollTop = 0;
   if (!dialog.open) dialog.showModal();
   else if (switching || !dialog.contains(document.activeElement) || document.activeElement.matches(':disabled')) {
-    dialog.querySelector('#closeDialog, #mode')?.focus({ preventScroll: true });
+    dialog.querySelector('#resumeGame, #menuNew, #closeDialog, #mode')?.focus({ preventScroll: true });
   }
 }
 
@@ -125,6 +153,7 @@ function showDeveloperDialog(markup, opener) {
 }
 
 function closeDialog() {
+  if (returnToMenu) return openMenu();
   if (dialog.open) dialog.close();
 }
 
@@ -161,6 +190,7 @@ function setup(opener) {
         engine.restore(previous, initialTheme);
         return false;
       }
+      returnToMenu = false;
       closeDialog();
       sfx('click');
       return true;
@@ -493,6 +523,7 @@ function paintControls() {
   stop.hidden = !automatic;
   if (automatic) stop.textContent = controlsText('stop', { player: state.players[automatic.player].name });
   $('#keyHint').hidden = !!automatic || !defaultAction();
+  $('#menuBtn').disabled = session.isTest();
   $('#settingsBtn').disabled = session.isTest();
   document.querySelectorAll('.graphics button').forEach(button => { button.disabled = session.isTest(); });
 }
@@ -506,8 +537,8 @@ function stopAutomatic() {
 }
 
 function openControls(opener) {
-  if (session.isTest() || dialog.open || !engine.state) return;
-  const humans = living().filter(i => !engine.state.players[i].bot);
+  if (session.isTest() || (dialog.open && dialogKind !== 'menu')) return;
+  const humans = engine.state && engine.state.phase !== 'won' ? living().filter(i => !engine.state.players[i].bot) : [];
   showGameDialog({
     kind: 'settings',
     choices: { ...choices, sound: [...choices.sound, 'mute'] },
@@ -515,7 +546,10 @@ function openControls(opener) {
     humans: humans.map(id => ({ id, name: engine.state.players[id].name })),
     player: automatic?.player ?? (humans.includes(actingIndex()) ? actingIndex() : humans[0]),
     mode: automatic?.mode ?? 'manual',
+    onPreview() { soundEffects.unlock(); sfx('dice'); },
     onPreference(key, value) {
+      if (key === 'volume') soundEffects.volume = value;
+      if (key === 'ambient') document.body.dataset.ambient = String(value);
       if (key === 'graphics') return changeGraphics(value);
       if (key === 'animation') document.body.dataset.animation = value;
       if (value !== 'mute') preferences[key] = value;
@@ -534,8 +568,8 @@ function openControls(opener) {
     onApply(mode, player) {
       automatic = mode !== 'manual' && humans.includes(player) ? { mode, player } : null;
       const action = defaultAction();
-      if (automatic) dialogOpener = $('#stopAuto');
-      else if (action) dialogOpener = $('#' + action);
+      if (!returnToMenu && automatic) dialogOpener = $('#stopAuto');
+      else if (!returnToMenu && action) dialogOpener = $('#' + action);
       closeDialog();
       if (!busy) render();
       else paintControls();

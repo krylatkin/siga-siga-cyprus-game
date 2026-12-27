@@ -38,6 +38,10 @@ try {
 }
 assert.equal(samples, 0);
 assert.equal(started, 7);
+effects.volume = 0;
+effects.play('click');
+assert.equal(started, 7);
+effects.volume = 60;
 effects.enabled = false;
 effects.play('click');
 assert.equal(started, 7);
