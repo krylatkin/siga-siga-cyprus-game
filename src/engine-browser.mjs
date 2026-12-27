@@ -1,3 +1,4 @@
+import { createGameEffects, snapshotEvents } from './animations/game-events.mts';
 import { createActionRunner } from './session/action-runner.mts';
 import { createGameEngine } from './engine.mjs';
 import { createLocalSession } from './session/local-session.mts';
@@ -33,6 +34,8 @@ globalThis.playerTokens = playerTokens;
 globalThis.tokenAppearance = tokenAppearance;
 globalThis.mountBoard = mountBoard;
 globalThis.tileCenter = tileCenter;
+globalThis.createGameEffects = createGameEffects;
+globalThis.snapshotEvents = snapshotEvents;
 globalThis.createAnimationRun = createAnimationRun;
 globalThis.animateDice = animateDice;
 globalThis.animateClassicMotion = animateClassicMotion;

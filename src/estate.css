@@ -30,3 +30,10 @@
 .holdings b{color:#153b3e;font-variant-numeric:tabular-nums}
 .portfolio-sets span{display:flex;gap:1px;flex:1}
 .portfolio-sets i{height:6px;flex:1;border-radius:2px;background:#163a3e18}
+.game-fx{position:fixed;pointer-events:none;z-index:1100;top:0}
+.cash-fx{top:max(62px,env(safe-area-inset-top));inset-inline:0;margin:auto;width:fit-content;max-width:94vw;display:flex;gap:8px;align-items:center;padding:8px;background:#102e36ed;border:1px solid #fff4;box-shadow:0 6px 26px #102e3638;border-radius:16px;font-weight:800;font-size:15px}
+.cash-fx span{overflow-wrap:anywhere;padding:4px 8px;text-align:center}
+.cash-fx .gain{color:#8ff0be}
+.cash-fx .loss{color:#ffb29c}
+.cash-fx b{position:absolute;top:-10px;left:50%;opacity:0;text-align:center;width:22px;line-height:22px;border-radius:50%;background:#ffcf61;color:#804b0d}
+.victory-fx{width:7px;height:13px;border-radius:2px}

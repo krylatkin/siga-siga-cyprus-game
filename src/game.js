@@ -9,11 +9,11 @@ const choices = {
   speed: ['regular', 'quick', 'turbo'],
   sound: ['classic', 'soft', 'wood'],
 };
-const preferences = { volume: 100, follow: true, ambient: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
+const preferences = { volume: 100, follow: true, ambient: true, effects: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
 try {
   const saved = JSON.parse(localStorage.getItem('siga-controls'));
   if (Number.isInteger(saved?.volume) && saved.volume >= 0 && saved.volume <= 100) preferences.volume = saved.volume;
-  for (const key of ['follow', 'ambient']) if (typeof saved?.[key] === 'boolean') preferences[key] = saved[key];
+  for (const key of ['follow', 'ambient', 'effects']) if (typeof saved?.[key] === 'boolean') preferences[key] = saved[key];
   for (const [key, values] of Object.entries(choices)) {
     if (values.includes(saved?.[key])) preferences[key] = saved[key];
   }
@@ -24,6 +24,30 @@ soundEffects.profile = preferences.sound;
 let automatic = null;
 let busy = false;
 let currentAnimation;
+const gameEffects = createGameEffects(document, money);
+let pendingEvents;
+
+function dispatchWithEffects(command) {
+  const scale = currentAnimation
+    ? (currentAnimation.skipped() ? 0 : currentAnimation.scale)
+    : { normal: 1, fast: .4, off: 0 }[preferences.animation];
+  const before = preferences.effects && scale && engine.state && snapshotEvents(engine.state);
+  const result = session.dispatch(command);
+  if (result.ok && before) pendingEvents = { before, scale };
+  return result;
+}
+
+function presentEvents() {
+  const events = pendingEvents;
+  pendingEvents = null;
+  if (events && engine.state) gameEffects.show(events.before, engine.state, events.scale);
+}
+
+function clearEvents() {
+  pendingEvents = null;
+  gameEffects.clear();
+}
+
 let actionFailed = false;
 const { perform, onEvent } = createActionRunner({
   setBusy(value) {
@@ -50,6 +74,7 @@ const { perform, onEvent } = createActionRunner({
   finish() {
     currentAnimation = null;
     session.refresh();
+    presentEvents();
     if (dialog.open && dialogKind === 'menu') openMenu();
   },
 });
@@ -68,6 +93,7 @@ let returnToMenu = false;
 
 function openMenu(opener) {
   if (session.isTest()) return;
+  clearEvents();
   currentAnimation?.skip();
   returnToMenu = false;
   const state = engine.state;
@@ -261,6 +287,7 @@ function renderBoard(state, player) {
 
 function changeGraphics(mode) {
   if (!choices.graphics.includes(mode) || preferences.graphics === mode) return;
+  clearEvents();
   currentAnimation?.skip();
   preferences.graphics = mode;
   renderBoard(engine.state, engine.state ? P() : null);
@@ -327,7 +354,7 @@ function inspect(index, opener) {
 
 function manageAction(kind, index) {
   if (busy) return;
-  const result = session.dispatch({ type: 'manage', action: kind, index });
+  const result = dispatchWithEffects({ type: 'manage', action: kind, index });
   if (!result.ok) return;
   if (result.resolved) closeDialog();
   session.refresh();
@@ -335,6 +362,7 @@ function manageAction(kind, index) {
     if (dialogKind === 'inspect') inspect(index);
     else openManage();
   }
+  presentEvents();
 }
 
 function openManage(opener) {
@@ -371,10 +399,11 @@ function trade() {
     properties: properties(index),
     partners: others.map(i => ({ index: i, name: engine.state.players[i].name, properties: properties(i) })),
     onTrade: ({ partner, offer, receive, giveCash, takeCash }) => {
-      const result = session.dispatch({ type: 'trade', partner, offer, receive, giveCash, takeCash });
+      const result = dispatchWithEffects({ type: 'trade', partner, offer, receive, giveCash, takeCash });
       if (result.ok) {
         closeDialog();
         session.refresh();
+        presentEvents();
       }
       return result.ok ? '' : result.error;
     },
@@ -456,7 +485,7 @@ function onBid(amount) {
 
 function playCommand(command, isRoll = false) {
   return perform(() => {
-    const result = session.dispatch(command);
+    const result = dispatchWithEffects(command);
     if (!result.ok && result.error === 'invalidBid') alert(gameText('invalidBid'));
   }, isRoll);
 }
@@ -571,6 +600,7 @@ function openControls(opener) {
     onPreview() { soundEffects.unlock(); sfx('dice'); },
     onPreference(key, value) {
       if (key === 'volume') soundEffects.volume = value;
+      if ((key === 'effects' && !value) || (key === 'animation' && value === 'off')) clearEvents();
       if (key === 'ambient') document.body.dataset.ambient = String(value);
       if (key === 'graphics') return changeGraphics(value);
       if (key === 'animation') document.body.dataset.animation = value;
