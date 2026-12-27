@@ -1,4 +1,4 @@
-export function createAnimationRun() {
+export function createAnimationRun(scale = 1) {
   const preference = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   const controller = new AbortController();
   const { signal } = controller;
@@ -6,12 +6,12 @@ export function createAnimationRun() {
   const onPreferenceChange = (event: MediaQueryListEvent) => { if (event.matches) skip(); };
   preference?.addEventListener?.('change', onPreferenceChange);
 
-  const skipped = () => signal.aborted || !!preference?.matches;
+  const skipped = () => scale === 0 || signal.aborted || !!preference?.matches;
 
   function wait(milliseconds: number): Promise<void> {
     if (skipped()) return Promise.resolve();
     return new Promise(resolve => {
-      const timer = setTimeout(finish, milliseconds);
+      const timer = setTimeout(finish, milliseconds * scale);
       function finish() {
         signal.removeEventListener('abort', cancel);
         resolve();
@@ -29,7 +29,7 @@ export function createAnimationRun() {
     preference?.removeEventListener?.('change', onPreferenceChange);
   }
 
-  return { skipped, skip, wait, dispose };
+  return { skipped, skip, wait, dispose, scale };
 }
 
 export type AnimationRun = ReturnType<typeof createAnimationRun>;

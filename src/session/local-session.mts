@@ -10,13 +10,14 @@ type Options = {
     restore(snapshot: unknown, theme: string): boolean;
   };
   canPlayBot: () => boolean;
+  botDelay?: () => number;
   playBot: () => void;
   render: () => void;
 };
 
-export function createLocalSession({ getStorage, engine, canPlayBot, playBot, render }: Options) {
+export function createLocalSession({ getStorage, engine, canPlayBot, playBot, botDelay, render }: Options) {
   const storage = createGameStorage(getStorage);
-  const bot = createBotScheduler(() => !isTest() && canPlayBot(), playBot);
+  const bot = createBotScheduler(() => !isTest() && canPlayBot(), playBot, botDelay);
   let saveStatus: 'empty' | 'saved' | 'failed' = 'empty';
 
   let original: { state: GameState; skin: string } | null = null;

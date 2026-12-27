@@ -44,7 +44,7 @@ export async function animateClassicMotion(
 
     const route = movementRoute(motion);
     const speed = motion.distance === null ? 360 : route.length > 14 ? 65 : 105;
-    marker.style.transitionDuration = `${speed}ms`;
+    marker.style.transitionDuration = `${speed * run.scale}ms`;
     for (const index of route) {
       if (run.skipped()) return;
       position(index);
