@@ -10,9 +10,11 @@ const legacy = fs.readFileSync('tests/fixtures/v1/legacy.json', 'utf8');
   const { engine, get, changeControl, storage } = await loadAdapter();
   const dialog = get('#dialog');
   assert.equal(dialog.getAttribute('aria-labelledby'), 'dialogTitle');
-  assert.equal(get('#closeDialog'), null, 'The first setup requires creating a party');
+  assert.ok(get('#closeDialog'));
   const cancel = new dialog.ownerDocument.defaultView.Event('cancel', { cancelable: true });
   assert.equal(dialog.dispatchEvent(cancel), false);
+  assert.ok(get('#menuNew'));
+  get('#menuNew').click();
   assert.equal(storage.has(key), false);
 
   await changeControl('[data-type="0"]', 'bot');

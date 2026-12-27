@@ -84,7 +84,7 @@ export function SetupDialog({ restarting, themes, initialTheme, onPickToken, onS
   }
 
   return <>
-    <DialogHeader eyebrow={t('setup.newParty')} title={t('setup.title')} onClose={restarting ? onClose : undefined} />
+    <DialogHeader eyebrow={t('setup.newParty')} title={t('setup.title')} onClose={onClose} />
     <LanguagePreference />
     <p>{t('setup.intro')}</p>
     <div className="setupcontrols">

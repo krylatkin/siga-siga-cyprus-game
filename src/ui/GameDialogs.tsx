@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatMoney as money } from '../i18n/format.mts';
+import { MainMenu, type MenuProps } from './MainMenu.tsx';
 import { ControlsDialog, type ControlsProps } from './ControlsDialog.tsx';
 import { LanguagePreference } from './LanguagePreference.tsx';
 import { DialogHeader } from './DialogHeader.tsx';
@@ -10,6 +11,7 @@ import {
 } from './PropertyDialogs.tsx';
 
 export type GameDialog = Readonly<
+  | ({ kind: 'menu' } & MenuProps)
   | ({ kind: 'setup' } & SetupDialogProps)
   | ({ kind: 'settings' } & ControlsProps)
   | { kind: 'rules' }
@@ -48,6 +50,7 @@ function RulesDialog({ onClose }: Readonly<{ onClose: () => void }>) {
 export function GameDialogs({ view, onClose, formatMoney }: GameDialogsProps) {
   const { t } = useTranslation('dialogs');
   switch (view.kind) {
+    case 'menu': return <MainMenu {...view} onClose={onClose} />;
     case 'setup': return <SetupDialog {...view} onClose={onClose} />;
     case 'settings': return <ControlsDialog {...view} onClose={onClose} />;
     case 'rules': return <RulesDialog onClose={onClose} />;

@@ -57,7 +57,7 @@ async function evaluateModule(context) {
 }
 
 // A reload shares only the supplied storage. Simulations skip startup and rendering.
-async function loadAdapter({ storage = new Map(), math = Math, start = true, reducedMotion = false, languages = ['ru-RU'], storageBlocked = false } = {}) {
+async function loadAdapter({ storage = new Map(), math = Math, start = true, menu = false, reducedMotion = false, languages = ['ru-RU'], storageBlocked = false } = {}) {
   const dom = new JSDOM(html, { runScripts: 'outside-only' });
   const { window } = dom;
   const { document } = window;
@@ -100,6 +100,8 @@ async function loadAdapter({ storage = new Map(), math = Math, start = true, red
   for (const script of adapter) script.runInContext(context);
   if (start) {
     for (const script of startup) script.runInContext(context);
+    // Existing game scenarios start after the player selects Continue or New game.
+    if (!menu) document.querySelector('#resumeGame, #menuNew').click();
   } else {
     context.render = () => {};
   }

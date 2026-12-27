@@ -1,0 +1,107 @@
+/* The menu and game share a single modal surface and keyboard focus. */
+body:has(dialog[open]){overflow:hidden}
+dialog.menu-dialog{width:min(920px,94vw);padding:0;border-radius:26px;overflow:auto;max-height:94dvh}
+dialog.menu-dialog::backdrop{background:linear-gradient(140deg,#113a40e8,#0b5963bd);backdrop-filter:blur(10px)}
+.menu-page{display:grid;grid-template-columns:1.13fr 1fr}
+.menu-art{background:#75c8c8 url('./renderers/island/harbour.svg') center/cover no-repeat;text-align:center;padding:clamp(22px,3vw,38px) 6px 0;color:#103f4a;min-height:450px}
+.menu-art h2{font:bold clamp(36px,5.1vw,56px)/1.08 Georgia,serif;text-shadow:0 2px #ffeeba;letter-spacing:.02em;margin:0}
+.menu-art p{margin:8px 0;font-size:clamp(13px,1.4vw,16px);font-weight:700;letter-spacing:.035em}
+.menu-options{padding:clamp(22px,3vw,40px);display:flex;flex-direction:column;justify-content:center;gap:12px}
+.menu-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.menu-top small{color:#54756f;font-variant-numeric:tabular-nums}
+.menu-options button{display:flex;align-items:center;text-align:left;gap:12px;padding:14px 18px;font-size:17px;border-radius:14px;min-height:52px}
+.menu-options .ghost{background:#fffdf7;border-color:#dfd7c6}
+.menu-options button>span[aria-hidden]{font-size:22px;line-height:1;color:inherit}
+.menu-resume{background:linear-gradient(120deg,#07585e,#08857c);box-shadow:0 5px 14px #143f421f}
+.menu-resume span:nth-child(2){min-width:0;flex:1}
+.menu-resume strong,.menu-resume small{display:block;overflow-wrap:anywhere}
+.menu-resume small{font-weight:500;line-height:1.35;color:#e3fcf4;margin-top:3px;font-size:13px}
+.menu-language{display:grid;align-items:center;grid-template-columns:1fr minmax(0,1.4fr);gap:10px}
+.menu-options .menu-language{border-top:1px solid var(--line);margin-top:8px;padding-top:18px}
+.menu-language label,.menu-language select{margin:0}
+.menu-language select{width:100%;padding:10px 6px;font-size:15px}
+.settings-dialog{width:min(560px,96vw)}
+.pref-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:4px;background:#ece9db;border-radius:14px;margin:12px 0 18px}
+.pref-tabs button{font-size:14px;min-height:42px;padding:6px 2px;border-radius:10px;color:#365756;background:transparent;overflow-wrap:anywhere}
+.pref-tabs button[aria-pressed=true]{color:white;background:#096c70;box-shadow:0 3px 7px #183e5024}
+.play-settings section:not([hidden]){display:grid;align-content:start;gap:16px;min-height:190px}
+.play-settings .pref-switch{display:flex;align-items:center;justify-content:space-between;gap:15px;font-size:15px;min-height:44px}
+.pref-switch input{width:23px;height:23px;flex-shrink:0;accent-color:#086f72;margin:0}
+.play-settings .volume-label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px}
+.volume-label input{grid-column:1/-1;width:100%;accent-color:#086f72;height:36px;margin:0;padding:0}
+.volume-label output{font-variant-numeric:tabular-nums;color:#086f72}
+#applyControls{min-height:46px}
+body[data-ambient=false] .harbour :is(.sailing,.sea-glints){animation:none}
+@media(max-width:740px) and (orientation:portrait){
+  dialog.menu-dialog{width:min(440px,94vw);border-radius:22px}
+  .menu-page{display:block}
+  .menu-art{min-height:0;height:clamp(168px,31dvh,290px);padding-top:16px;background-size:100% 100%;background-image:linear-gradient(#8ed6d8 0%,#a7dede90 25%,transparent 55%),url('./renderers/island/harbour.svg');background-size:100% 100%,cover;background-position:center,center 45%}
+  .menu-art h2{font-size:clamp(30px,9vw,42px)}
+  .menu-art p{margin:3px 0;font-size:13px}
+  .menu-options{padding:18px 20px;gap:9px}
+  .menu-options button{font-size:16px;min-height:48px;padding:11px 14px}
+  .menu-top{margin:0 0 3px}
+  .menu-options .menu-language{padding-top:12px;margin-top:4px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .menu-art{min-height:300px;padding-top:16px}
+  .menu-options{padding:14px;gap:6px}
+  .menu-options button{font-size:15px;min-height:40px;padding:9px}
+  .menu-options .menu-language{padding-top:6px;margin-top:1px}
+  .menu-top{margin-bottom:0}
+  .menu-art h2{font-size:32px}
+}
+@media(max-width:950px){
+  header{min-height:50px;padding:5px max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left))}
+  header .brand p,#rulesBtn,#newBtn,.boardfoot>span:first-child,.boardbar .eyebrow{display:none}
+  .brand h1{font-size:clamp(16px,4.7vw,23px)}
+  .nav #menuBtn,.nav #soundBtn,.nav #devBtn{min-height:40px;padding:6px 9px}
+  .nav #soundBtn{font-size:0}
+  .nav #soundBtn::before{content:'🔊';font-size:16px}
+  .nav #soundBtn[aria-pressed=false]::before{content:'🔇'}
+  .boardbar{gap:6px}
+  .boardbar strong{font-size:15px}
+  .boardfoot{display:flex;justify-content:center;padding-top:4px}
+  .mobile-tabs button{min-height:42px;padding:6px 2px;font-size:13px}
+  .mobile-ready .turn-dock{gap:5px}
+  .turn-dock .play-tools{justify-content:flex-end}
+  .turn-dock .play-tools:has(#stopAuto[hidden]){display:none}
+  .turn-dock .play-tools #settingsBtn,.turn-dock #keyHint{display:none}
+  body.compact-view .turn-dock .play-tools{display:flex;justify-content:space-between}
+  body.compact-view .play-tools #settingsBtn{display:block}
+  .turn .person{margin:3px 0}
+  .turn>.eyebrow{display:none}
+  .turn .dice{grid-column:2;grid-row:1}
+  .turn #current{grid-column:1;grid-row:1}
+  .play-settings .muted{display:none}
+  .pref-tabs button{font-size:clamp(11px,3.2vw,14px)}
+  .play-settings section:not([hidden]){min-height:0}
+  .settings-dialog #applyControls{position:sticky;bottom:0}
+}
+@media(max-width:600px){
+  .boardbar{align-items:center}
+  .boardbar .theme-control select{max-width:76%;min-height:39px}
+  .graphics button{min-height:34px}
+  .board-tools{flex-wrap:wrap}
+  .view-button{min-height:40px}
+}
+@media(max-width:370px){
+  .nav #menuBtn,.nav #soundBtn,.nav #devBtn{padding:5px}
+  .brand .sun{display:none}
+  .pref-tabs{grid-template-columns:1fr 1fr}
+}
+@media(max-width:950px){
+  .mobile-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+  .mobile-tabs button{font-size:clamp(11px,3.2vw,14px)}
+  .sidebar[data-tab=board] .info-panel{display:none}
+}
+@media(max-height:700px) and (max-width:480px){
+  .menu-options{padding:12px 16px}
+  .menu-options button{min-height:44px;padding:8px 12px}
+  .menu-art{height:clamp(128px,27dvh,184px)}
+  .menu-resume .token.big{width:38px;height:38px}
+  .turn .person h2{font-size:15px}
+  .mobile-ready .turn-dock{gap:2px}
+  .boardbar .theme-control label{display:none}
+  .boardbar .theme-control select{width:100%;max-width:100%}
+}

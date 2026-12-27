@@ -73,6 +73,7 @@
 
 | Сценарий | Точка входа | Автоматическая проверка |
 | --- | --- | --- |
+| Стартовое меню, пауза, настройки и возврат | [MainMenu.tsx](../src/ui/MainMenu.tsx), [ControlsDialog.tsx](../src/ui/ControlsDialog.tsx), [bootstrap.js](../src/bootstrap.js) | [menu.mjs](../tests/menu.mjs) |
 | Создание и перезапуск партии | [SetupDialog.tsx](../src/ui/SetupDialog.tsx), [game.js](../src/game.js) · `setup`, `fresh` | [test-siga-start.mjs](../tests/test-siga-start.mjs), [dialogs.mjs](../tests/dialogs.mjs) |
 | Нативное окно, правила, осмотр, управление, сделки и банкротство | [GameDialogs.tsx](../src/ui/GameDialogs.tsx), [game.js](../src/game.js), [bootstrap.js](../src/bootstrap.js) | [dialogs.mjs](../tests/dialogs.mjs), [save-v1.mjs](../tests/save-v1.mjs), [turn-panel.mjs](../tests/turn-panel.mjs) |
 | Бросок, покупка, долги, сделки, восстановление | [engine.mjs](../src/engine.mjs) · `createGameEngine`, `restore` | [engine.mjs](../tests/engine.mjs) |
