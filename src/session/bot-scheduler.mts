@@ -1,4 +1,4 @@
-export function createBotScheduler(canPlay: () => boolean, play: () => void) {
+export function createBotScheduler(canPlay: () => boolean, play: () => void, delay = () => 650) {
   let pending: { handle: ReturnType<typeof setTimeout> } | null = null;
 
   function cancel() {
@@ -19,7 +19,7 @@ export function createBotScheduler(canPlay: () => boolean, play: () => void) {
         if (pending !== timer) return;
         pending = null;
         if (canPlay()) play();
-      }, 650),
+      }, delay()),
     };
     pending = timer;
   }

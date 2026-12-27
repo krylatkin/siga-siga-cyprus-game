@@ -32,5 +32,6 @@ onLanguageChange(() => {
 });
 
 initSound();
+initControls();
 session.refresh();
 if (!engine.state) setup();

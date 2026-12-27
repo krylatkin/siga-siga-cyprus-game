@@ -3,6 +3,20 @@ const $=s=>document.querySelector(s), money=formatMoney, esc=s=>String(s).replac
 
 const soundEffects = createSoundEffects();
 const sfx = soundEffects.play;
+const choices = {
+  animation: ['normal', 'fast', 'off'],
+  speed: ['regular', 'quick', 'turbo'],
+  sound: ['classic', 'soft', 'wood'],
+};
+const preferences = { animation: 'normal', speed: 'regular', sound: 'classic' };
+try {
+  const saved = JSON.parse(localStorage.getItem('siga-controls'));
+  for (const [key, values] of Object.entries(choices)) {
+    if (values.includes(saved?.[key])) preferences[key] = saved[key];
+  }
+} catch {}
+soundEffects.profile = preferences.sound;
+let automatic = null;
 let busy = false;
 let actionFailed = false;
 const { perform, onEvent } = createActionRunner({
@@ -15,7 +29,10 @@ const { perform, onEvent } = createActionRunner({
     } else document.body.classList.remove('game-busy');
   },
   sound: sfx,
-  start: createAnimationRun,
+  start: () => createAnimationRun(Math.min(
+    {normal: 1, fast: .4, off: 0}[preferences.animation],
+    automatedCommand() ? {regular: 1, quick: .35, turbo: 0}[preferences.speed] : 1,
+  )),
   roll: run => animateDice(run, dice => paintTurnPanel(dice, true)),
   paint: () => paintTurnPanel(),
   move(run, motion) {
@@ -23,7 +40,7 @@ const { perform, onEvent } = createActionRunner({
     if (player) return animateClassicMotion(run, boardElement, motion, boardToken(player.token),
       index => window.SigaMobile?.follow(index), () => sfx('step'));
   },
-  failed(error) { console.error(error); actionFailed = true; },
+  failed(error) { console.error(error); automatic = null; actionFailed = true; },
   finish: () => session.refresh(),
 });
 const engine = createGameEngine({ themeConfig: SIGA_THEMES, onEvent });
@@ -42,8 +59,12 @@ let turnView=null;
 const session=createLocalSession({
   getStorage:()=>localStorage,
   engine,
-  canPlayBot:()=>!busy&&!!engine.state&&engine.state.phase!=='won'&&actingBot()&&!dialog.open,
-  playBot: () => playCommand({ type: 'bot' }, engine.botWillRoll()),
+  canPlayBot: () => !busy && !dialog.open && !!automatedCommand(),
+  botDelay: () => ({ regular: 650, quick: 240, turbo: 90 })[preferences.speed],
+  playBot: () => {
+    const command = automatedCommand();
+    if (command) playCommand(command, command.type === 'roll' || engine.botWillRoll(command.player));
+  },
   render:()=>render()
 });
 const gameText = (key, values) => translate('game:' + key, values);
@@ -56,13 +77,15 @@ const tileName = index => cellName(index, engine.skin);
 function fresh(players, theme = engine.skin) {
   if (!session.dispatch({ type: 'new', players, theme }).ok) return false;
   actionFailed = false;
+  automatic = null;
   session.refresh();
   return true;
 }
 function themeOptions(){return Object.keys(themes).map(k=>'<option value="'+k+'" '+(k===engine.skin?'selected':'')+'>'+esc(themeText(k, 'label'))+'</option>').join('')}
 function switchTheme(next){if(busy||!session.dispatch({ type: 'theme', theme: next }).ok)return false;if(!session.isTest())try{localStorage.setItem('siga-skin',engine.skin)}catch{}session.refresh();return true}
 function clearDialogContent() {
-  if (dialogKind === 'developer') developerDialogBody.replaceChildren();
+  if (dialogKind === 'settings') $('#settingsBody').replaceChildren();
+  else if (dialogKind === 'developer') developerDialogBody.replaceChildren();
   else if (dialogKind !== null) renderGameDialog(null);
   dialogKind = null;
 }
@@ -363,6 +386,7 @@ function paintTurnPanel(dice = engine.state?.dice ?? [0, 0], rolling = false) {
 }
 
 function render(){
+paintControls();
 $('#saveStatus').textContent=gameText('save.' + session.saveStatus);
 renderEventLog({entries:engine.state?.log??null,classifyLegacyEntry:logKind,formatEntry:formatEvent});
 const state=engine.state;
@@ -381,7 +405,7 @@ turnView = player ? {
   player: { name: player.name, token: player.token, bot: player.bot, cash: player.cash, location: tileName(player.pos) },
   message: actionFailed ? gameText('actionError') : formatEvent(state.message, state.messageEvent),
   phase: describeTurnPhase(state, player),
-  bot: state.phase !== 'won' && actingBot() ? { name: state.players[actingIndex()].name, manual: session.isTest() } : null,
+  bot: automatedCommand() ? { name: state.players[actingIndex()].name, manual: session.isTest() } : null,
 } : null;
 paintTurnPanel();
 
@@ -414,4 +438,124 @@ function initSound() {
       sfx('click');
     }
   };
+}
+
+function defaultAction() {
+  const state = engine.state;
+  if (!state || actingBot()) return null;
+  if (state.phase === 'roll' && !P().jail) return 'roll';
+  return state.phase === 'end' ? 'next' : null;
+}
+
+function automatedCommand() {
+  if (!engine.state || engine.state.phase === 'won') return null;
+  if (actingBot()) return { type: 'bot' };
+  if (!automatic || session.isTest() || automatic.player !== actingIndex()) return null;
+  if (automatic.mode === 'full') return { type: 'delegate', player: automatic.player };
+  const type = defaultAction();
+  return type ? { type } : null;
+}
+
+const controlsText = (key, values) => gameText('controls.' + key, values);
+function paintControls() {
+  const state = engine.state;
+  if (automatic && (session.isTest() || state?.phase === 'won' || !state?.players[automatic.player] ||
+      state.players[automatic.player].dead)) automatic = null;
+  const stop = $('#stopAuto');
+  stop.hidden = !automatic;
+  if (automatic) stop.textContent = controlsText('stop', { replace: { player: state.players[automatic.player].name }, nest: false });
+  $('#keyHint').hidden = !!automatic || !defaultAction();
+  $('#settingsBtn').disabled = session.isTest();
+}
+
+function stopAutomatic() {
+  if (!automatic) return;
+  automatic = null;
+  session.cancelBot();
+  if (busy) paintControls();
+  else session.refresh();
+}
+
+function openControls(opener) {
+  if (session.isTest() || dialog.open || !engine.state) return;
+  const switching = prepareDialog('settings', opener);
+  const humans = living().filter(i => !engine.state.players[i].bot);
+  const player = automatic?.player ?? (humans.includes(actingIndex()) ? actingIndex() : humans[0]);
+  const mode = automatic?.mode ?? 'manual';
+  const option = (value, label, selected) =>
+    '<option value="' + value + '"' + (value === selected ? ' selected' : '') + '>' + esc(label) + '</option>';
+  function select(key, options, selected) {
+    return '<label>' + esc(controlsText(key)) + '<select id="pref-' + key + '">' +
+      options.map(value => option(value, controlsText(value), selected)).join('') + '</select></label>';
+  }
+  $('#settingsBody').innerHTML = '<div class="head"><h2 id="dialogTitle">' + esc(controlsText('title')) +
+    '</h2><button class="close" id="closeDialog" aria-label="' + esc(translate('common:close')) + '">×</button></div>' +
+    '<div class="play-settings">' +
+    select('animation', choices.animation, preferences.animation) +
+    select('speed', choices.speed, preferences.speed) +
+    select('sound', [...choices.sound, 'mute'], soundEffects.enabled ? preferences.sound : 'mute') +
+    (humans.length ? '<div class="auto-options">' +
+      select('auto', ['manual','simple','full'], mode) +
+      '<label id="autoPlayer">' + esc(controlsText('player')) + '<select id="pref-player">' +
+      humans.map(i => option(i, engine.state.players[i].name, player)).join('') +
+      '</select></label><p id="autoHelp" aria-live="polite"></p></div>' : '') +
+    '<p class="muted">' + esc(controlsText('help')) + '</p><button id="applyControls" class="wide">' +
+    esc(controlsText('done')) + '</button></div>';
+  $('#closeDialog').onclick = closeDialog;
+  const auto = $('#pref-auto');
+  if (auto) {
+    auto.onchange = () => {
+      $('#autoPlayer').hidden = auto.value === 'manual';
+      $('#autoHelp').textContent = controlsText(auto.value + 'Help');
+    };
+    auto.onchange();
+  }
+  for (const key of Object.keys(choices)) {
+    $('#pref-' + key).onchange = event => {
+      const value = event.target.value;
+      if (value !== 'mute') preferences[key] = value;
+      if (key === 'sound') {
+        soundEffects.profile = preferences.sound;
+        soundEffects.enabled = value !== 'mute';
+        paintSound();
+        soundEffects.unlock();
+        sfx('dice');
+      }
+      try {
+        localStorage.setItem('siga-controls', JSON.stringify(preferences));
+        if (key === 'sound') localStorage.setItem('siga-sound', soundEffects.enabled ? 'on' : 'off');
+      } catch {}
+    };
+  }
+  $('#applyControls').onclick = () => {
+    automatic = auto && auto.value !== 'manual' ? { mode: auto.value, player: +$('#pref-player').value } : null;
+    const action = defaultAction();
+    if (automatic) dialogOpener = $('#stopAuto');
+    else if (action) dialogOpener = $('#' + action);
+    closeDialog();
+    if (!busy) render();
+    else paintControls();
+  };
+  showDialog(switching);
+}
+
+function initControls() {
+  $('#settingsBtn').onclick = event => openControls(event.currentTarget);
+  $('#stopAuto').onclick = stopAutomatic;
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey ||
+        event.shiftKey || dialog.open) return;
+    if (event.key === 'Escape') return stopAutomatic();
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    if (event.target.closest?.('input, textarea, select, [contenteditable], a[href]')) return;
+    if (event.repeat || busy) {
+      if (!event.target.closest?.('button') || event.repeat) event.preventDefault();
+      return;
+    }
+    if (event.target.closest?.('button, [role="button"]') || automatedCommand()) return;
+    const action = defaultAction();
+    if (!action) return;
+    event.preventDefault();
+    onTurnAction(action);
+  });
 }

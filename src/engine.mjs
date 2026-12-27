@@ -750,15 +750,15 @@ export function createGameEngine({
     if (p.cash >= d.amount) processQueue();
     else bankrupt();
   }
-  function botWillRoll() {
-    if (S?.phase !== 'roll' || !actingBot()) return false;
+  function botWillRoll(delegate = null) {
+    if (S?.phase !== 'roll' || (!actingBot() && delegate !== actingIndex())) return false;
     const p = P();
     return !p.jail || (!p.free && !(p.wait >= 1 && p.cash > reserve(S.cur) + 50));
   }
-  function botAction() {
+  function botAction(delegate = null) {
     let i = actingIndex(),
       p = S.players[i];
-    if (!p?.bot) return;
+    if (!p || (!p.bot && i !== delegate)) return;
     switch (S.phase) {
       case 'roll':
         if (p.jail && p.free) {

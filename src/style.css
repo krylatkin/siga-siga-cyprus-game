@@ -45,3 +45,16 @@
 #devError{font-size:14px;color:#7e422d;font-weight:650}
 .game-busy #devBtn,.game-busy #devBadgeBtn{pointer-events:none;opacity:.5}
 @media(max-width:540px){.dev-inline button{font-size:12px;padding:8px}.dev-toggle{font-size:11px}}
+
+.play-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.play-tools button{padding:7px 12px;font-size:13px;border-radius:20px;white-space:nowrap}
+#keyHint{font-size:12px;color:var(--ink);opacity:.75}
+#stopAuto{background:#9e3f27;color:white;overflow:hidden;text-overflow:ellipsis}
+.play-settings,.auto-options{display:grid;gap:14px}
+.play-settings label:not([hidden]){display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1.35fr);align-items:center;gap:8px;font-size:14px;font-weight:600}
+.play-settings select{min-width:0;width:100%;padding:10px 6px;font-size:14px}
+.auto-options{background:#edf4ed;padding:14px;border:1px solid #cddfd4;border-radius:14px}
+.play-settings p{font-size:13px;line-height:1.45;margin:0}
+@media(pointer:coarse){#keyHint{display:none}}
+.play-settings [hidden],.play-tools [hidden]{display:none}
+.play-settings label{margin:0}

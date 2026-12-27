@@ -5,6 +5,7 @@ export type Command =
   | { type: 'new'; players: readonly Participant[]; theme: string }
   | { type: 'theme'; theme: string }
   | { type: 'roll' | 'buy' | 'auction' | 'pass' | 'next' | 'card' | 'bankrupt' | 'release' | 'free' | 'bot' }
+  | { type: 'delegate'; player: number }
   | { type: 'bid'; amount: number }
   | { type: 'manage'; action: Management; index: number }
   | ({ type: 'trade' } & Trade)
@@ -34,7 +35,8 @@ type Engine = {
   applyCard(): void;
   bankrupt(): void;
   auctionStep(amount: number): void;
-  botAction(): void;
+  actingIndex(): number | null;
+  botAction(delegate?: number): void;
   manageAction(action: Management, index: number): 'resolved' | 'updated' | undefined;
   executeTrade(k: number, j: number, x: number, g: number, t: number,
     error: (code: 'invalid' | 'declined') => string): string;
@@ -72,6 +74,11 @@ export function executeCommand(game: Engine, command: Command, sandbox = false):
     return done;
   }
   if (game.actingBot()) return invalid;
+  if (command.type === 'delegate') {
+    if (sandbox || command.player !== game.actingIndex()) return invalid;
+    game.botAction(command.player);
+    return done;
+  }
   switch (command.type) {
     case 'bid':
     case 'pass': {

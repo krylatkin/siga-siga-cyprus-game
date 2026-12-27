@@ -83,6 +83,7 @@ function playEffect(ctx: AudioContext, kind: SoundKind) {
 export function createSoundEffects(createContext: () => AudioContext | null = browserAudio) {
   let context: AudioContext | null = null;
   let enabled = true;
+  let profile: 'classic' | 'soft' | 'wood' = 'classic';
 
   // Browsers require a user gesture before an audio context can start.
   function unlock() {
@@ -98,7 +99,16 @@ export function createSoundEffects(createContext: () => AudioContext | null = br
   function play(kind: SoundKind) {
     try {
       if (!enabled || context?.state !== 'running') return;
-      playEffect(context, kind);
+      if (profile === 'classic') return playEffect(context, kind);
+      const pitch = { click: 390, dice: 280, step: 350, income: 770, property: 620, expense: 190,
+        build: 310, auction: 490, event: 550, win: 920, turn: 660 }[kind];
+      const soft = profile === 'soft';
+      const hits = kind === 'dice' ? 3 : 1;
+      for (let i = 0; i < hits; i++) {
+        const frequency = pitch * (1 + i * .12);
+        if (soft) tone(context, frequency, .12, i * .075, .022, 'sine', frequency * .92);
+        else tone(context, frequency * 1.4, .055, i * .065, .065, 'triangle', frequency * .48);
+      }
     } catch {
       // Unavailable audio must not abort a command or its animation.
     }
@@ -106,6 +116,7 @@ export function createSoundEffects(createContext: () => AudioContext | null = br
 
   return {
     unlock, play,
+    set profile(value: typeof profile) { profile = value; },
     get enabled() { return enabled; },
     set enabled(value: boolean) { enabled = value; },
   };
