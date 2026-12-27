@@ -7,19 +7,21 @@ try {
   soundOn = localStorage.getItem('siga-sound') !== 'off';
 } catch {}
 
-$('#newBtn').onclick = setup;
+$('#newBtn').onclick = event => setup(event.currentTarget);
 $('#themeSelect').innerHTML = themeOptions();
 $('#themeSelect').onchange = () => {
   if (!switchTheme($('#themeSelect').value)) $('#themeSelect').value = engine.skin;
 };
-$('#rulesBtn').onclick = () => { if (!busy) rules(); };
-$('#manageBtn').onclick = () => { if (!busy && !actingBot()) openManage(); };
-const dialog = $('#dialog');
+$('#rulesBtn').onclick = event => { if (!busy) showGameDialog({ kind: 'rules' }, event.currentTarget); };
+$('#manageBtn').onclick = event => { if (!busy && !actingBot()) openManage(event.currentTarget); };
 dialog.addEventListener('cancel', e => {
   if (!engine.state) e.preventDefault();
 });
 dialog.addEventListener('close', () => {
-  if (!dialog.open) dialog.classList.remove('setup-dialog');
+  if (dialog.open) return;
+  dialog.classList.remove('setup-dialog');
+  clearDialogContent();
+  restoreDialogFocus();
   session.syncBot();
 });
 

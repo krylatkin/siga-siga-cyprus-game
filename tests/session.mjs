@@ -41,11 +41,11 @@ function pendingBot({ timers }) {
   assert.deepEqual(writes, []);
   assert.equal(storage.get(key), original);
 
-  get('#rulesBtn').onclick();
+  get('#rulesBtn').click();
   assert.equal(timers.size, 0);
   render();
   assert.equal(timers.size, 0);
-  get('#closeDialog').onclick();
+  get('#closeDialog').click();
   const resumed = pendingBot(game);
   assert.equal(timerStarts.length, 2, 'Closing a dialog schedules the bot once');
   first.callback();

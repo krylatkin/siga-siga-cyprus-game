@@ -32,7 +32,7 @@ export type TurnPanelProps = Readonly<{
   rolling: boolean;
   busy: boolean;
   formatMoney: (amount: number) => string;
-  onAction: (action: TurnAction) => void;
+  onAction: (action: TurnAction, opener: HTMLButtonElement) => void;
   onBid: (amount: number) => void;
 }>;
 
@@ -44,7 +44,7 @@ export function TurnPanel({ turn, dice, rolling, busy, formatMoney, onAction, on
 
   function action(id: TurnAction, label: string, className = '', disabled = false) {
     return <button id={id} type="button" className={className} disabled={busy || disabled}
-      onClick={() => onAction(id)}>{label}</button>;
+      onClick={event => onAction(id, event.currentTarget)}>{label}</button>;
   }
 
   let notice: ReactNode;

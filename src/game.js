@@ -6,13 +6,18 @@ const {board,groups,themes,cardData,P,living,own,groupIds,complete,color,mortgag
 const renderEventLog=mountEventLog($('#log'));
 const renderPlayersPanel=mountPlayersPanel($('#playersPanel'));
 const renderTurnPanel=mountTurnPanel($('#turnPanel'));
+const dialog = $('#dialog');
+const developerDialogBody = $('#developerDialogBody');
+const renderGameDialog = mountGameDialogs($('#dialogBody'), closeDialog, money);
+let dialogKind = null;
+let dialogOpener = null;
 let turnView=null;
 let devSession=null;
 const session=createLocalSession({
   getStorage:()=>localStorage,
   getState:()=>engine.state,
   isTest:()=>!!devSession,
-  canPlayBot:()=>!busy&&!!engine.state&&engine.state.phase!=='won'&&actingBot()&&!$('#dialog').open,
+  canPlayBot:()=>!busy&&!!engine.state&&engine.state.phase!=='won'&&actingBot()&&!dialog.open,
   playBot:()=>perform(botAction,engine.state.phase==='roll'&&!(P().jail&&(P().free>0||P().wait>=1&&P().cash>reserve(engine.state.cur)+50))),
   render:()=>render()
 });
@@ -26,44 +31,89 @@ function fresh(names){session.cancelBot();engine.fresh(names);session.changed()}
 function applyTheme(key){engine.applyTheme(key)}
 function themeOptions(){return Object.entries(themes).map(([k,t])=>'<option value="'+k+'" '+(k===engine.skin?'selected':'')+'>'+esc(t.label)+'</option>').join('')}
 function switchTheme(next){if(busy||!engine.switchTheme(next))return false;if(!devSession)try{localStorage.setItem('siga-skin',engine.skin)}catch{}session.changed();return true}
-function manageAction(kind,j){
-  if(busy)return;
-  const result=engine.manageAction(kind,j);
-  if(result==='resolved')closeDialog();
-  if(result){session.changed();if(result==='updated')openManage()}
+function clearDialogContent() {
+  if (dialogKind === 'developer') developerDialogBody.replaceChildren();
+  else if (dialogKind !== null) renderGameDialog(null);
+  dialogKind = null;
 }
-function trade(){let i=manager(),p=engine.state.players[i];let others=living().filter(x=>x!==i);if(!others.length)return;modal('<div class="head"><h2>Сделка с игроком</h2>'+closeBtn+'</div><p>Передайте собственность и деньги по взаимной договорённости.</p><label>Другой игрок</label><select id="partner">'+others.map(x=>'<option value="'+x+'">'+esc(engine.state.players[x].name)+'</option>').join('')+'</select><label>'+esc(p.name)+' передаёт объект</label><select id="offer"></select><label>И деньги (€)</label><input id="giveCash" type="number" min="0" value="0"><label>Другой игрок передаёт объект</label><select id="receive"></select><label>И деньги (€)</label><input id="takeCash" type="number" min="0" value="0"><div id="tradeError" class="subtle"></div><button class="wide" id="confirmTrade">Оба игрока согласны — обменять</button>');let opts=k=>'<option value="-1">Без объекта</option>'+own(k).filter(tradeable).map(j=>'<option value="'+j+'">'+esc(board[j].n)+(engine.state.assets[j].mortgage?' (залог)':'')+'</option>').join('');$('#offer').innerHTML=opts(i);function other(){$('#receive').innerHTML=opts(+$('#partner').value)}other();$('#partner').onchange=other;$('#confirmTrade').onclick=()=>{let k=+$('#partner').value,j=+$('#offer').value,x=+$('#receive').value,g=Number($('#giveCash').value),t=Number($('#takeCash').value);let err=engine.executeTrade(k,j,x,g,t);if(err){$('#tradeError').textContent=err;return}closeDialog();session.changed()}}
-const closeBtn='<button class="close" id="closeDialog" aria-label="Закрыть">×</button>';
-function modal(markup){session.cancelBot();$('#dialogBody').innerHTML=markup;let d=$('#dialog');if(!d.open)d.showModal();let b=$('#closeDialog');if(b)b.onclick=closeDialog}
-function closeDialog(){const d=$('#dialog');if(d.open)d.close();d.classList.remove('setup-dialog')}
-function setup(){
-  if(busy)return;let old=engine.state;
-  let cfg=Array.from({length:6},(_,i)=>({name:i===0?'Игрок 1':'Компьютер '+i,token:i,bot:i!==0}));
-  let count=2;
-  modal('<div class="head"><div><div class="eyebrow">НОВАЯ ПАРТИЯ</div><h2>Кто будет владеть Кипром?</h2></div>'+(old?closeBtn:'')+'</div><p>Выберите соперников и фигурки. Можно играть одному, с друзьями или смешивать людей и компьютеров.</p><div class="setupcontrols"><div><label for="mode">Режим</label><select id="mode"><option value="cpu">Против компьютера</option><option value="local">Все за одним экраном</option><option value="custom">Смешанный</option></select></div><div><label for="count">Игроков</label><select id="count">'+[2,3,4,5,6].map(n=>'<option>'+n+'</option>').join('')+'</select></div></div><label for="setupTheme">Тема игрового поля</label><select id="setupTheme">'+themeOptions()+'</select><div id="names"></div><p class="subtle">Нажмите на фигурку, чтобы выбрать её. Занятые фигурки меняются местами.</p><div id="setupError" role="alert" aria-live="polite"></div>'+(old?'<p class="notice restart-note">Новая партия заменит текущую сохранённую игру. Чтобы продолжить старую партию, закройте это окно.</p>':'')+'<button type="button" id="startGame" class="wide">Начать игру · €1 600 каждому</button>');
-  $('#dialog').classList.add('setup-dialog');
-  function autoNames(i,bot){if(/^(Игрок|Компьютер) ?\d*$/.test(cfg[i].name))cfg[i].name=bot?'Компьютер '+i:'Игрок '+(i+1);cfg[i].bot=bot}
-  function draw(){let root=$('#names');root.innerHTML=cfg.slice(0,count).map((p,i)=>'<div class="setup-player"><div class="setuprow">'+tokenHTML(p.token,'big')+'<div class="setup-name"><label>Игрок '+(i+1)+'</label><input maxlength="24" data-name="'+i+'" aria-label="Имя игрока '+(i+1)+'" value="'+esc(p.name)+'"></div><div class="setup-type"><label>Тип</label><select data-type="'+i+'"><option value="human" '+(!p.bot?'selected':'')+'>Человек</option><option value="bot" '+(p.bot?'selected':'')+'>Компьютер</option></select></div></div><div class="token-picker" role="group" aria-label="Фигурка игрока '+(i+1)+'">'+playerTokens.map(({name},k)=>'<button type="button" class="pick '+(p.token===k?'selected':'')+'" data-player="'+i+'" data-figure="'+k+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(p.token===k)+'">'+tokenHTML(k)+'<span>'+name+'</span></button>').join('')+'</div></div>').join('');
-    root.querySelectorAll('[data-name]').forEach(e=>e.oninput=()=>cfg[+e.dataset.name].name=e.value);
-    root.querySelectorAll('[data-type]').forEach(e=>e.onchange=()=>{autoNames(+e.dataset.type,e.value==='bot');$('#mode').value='custom';draw()});
-    root.querySelectorAll('[data-figure]').forEach(e=>e.onclick=()=>{const i=+e.dataset.player,k=+e.dataset.figure,old=cfg[i].token,other=cfg.findIndex((x,n)=>x.token===k&&n!==i);if(other>=0)cfg[other].token=old;cfg[i].token=k;sfx('click');draw()});
+
+function prepareDialog(kind, opener) {
+  session.cancelBot();
+  const opening = !dialog.open;
+  if (opening) dialogOpener = opener ?? document.activeElement;
+  // A native close event may still be pending when a new dialog opens.
+  const switching = opening || dialogKind !== kind;
+  if (switching) clearDialogContent();
+  dialogKind = kind;
+  dialog.classList.toggle('setup-dialog', kind === 'setup');
+  return switching;
+}
+
+function showDialog(switching) {
+  if (switching) dialog.scrollTop = 0;
+  if (!dialog.open) dialog.showModal();
+  else if (switching || !dialog.contains(document.activeElement) || document.activeElement.matches(':disabled')) {
+    dialog.querySelector('#closeDialog, #mode')?.focus({ preventScroll: true });
   }
-  $('#count').onchange=()=>{count=+$('#count').value;draw()};
-  $('#mode').onchange=()=>{let m=$('#mode').value;if(m!=='custom')cfg.forEach((p,i)=>autoNames(i,m==='cpu'&&i!==0));draw()};
-  $('#startGame').onclick=()=>{
-    const error=$('#setupError'),button=$('#startGame');
-    error.textContent='';
-    const players=cfg.slice(0,count).map((p,i)=>({...p,name:p.name.trim()||(p.bot?'Компьютер ':'Игрок ')+(i+1)}));
-    if(players.length<2||players.length>6||players.every(p=>p.bot)){error.textContent='Выберите 2–6 игроков, хотя бы один из которых — человек.';return}
-    // The setup screen already explains that starting a new game replaces a save.
-    // Avoid window.confirm(): embedded browsers can silently suppress native dialogs.
-    button.disabled=true;button.textContent='Начинаем игру…';
-    try{const selected=$('#setupTheme').value;applyTheme(selected||engine.skin);fresh(players);closeDialog();sfx('click')}catch(err){
-      console.error('New game failed:',err);engine.state=old;
-      button.disabled=false;button.textContent='Начать игру · €1 600 каждому';
-      error.textContent='Не удалось начать игру. Попробуйте ещё раз.';
-    }
-  };draw()
+}
+
+function showGameDialog(view, opener) {
+  const switching = prepareDialog(view.kind, opener);
+  renderGameDialog(view);
+  showDialog(switching);
+}
+
+function showDeveloperDialog(markup, opener) {
+  const switching = prepareDialog('developer', opener);
+  developerDialogBody.innerHTML = markup;
+  $('#closeDialog').onclick = closeDialog;
+  showDialog(switching);
+}
+
+function closeDialog() {
+  if (dialog.open) dialog.close();
+}
+
+function restoreDialogFocus() {
+  let target = dialogOpener;
+  dialogOpener = null;
+  if (target && !target.isConnected) {
+    if (target.id) target = document.getElementById(target.id);
+    else if (target.dataset.cell !== undefined) target = $('#board [data-cell="' + target.dataset.cell + '"]');
+    else if (target.dataset.inspect !== undefined) target = $('#owned [data-inspect="' + target.dataset.inspect + '"]');
+  }
+  if (target && target !== document.body && !target.matches(':disabled')) {
+    target.focus({ preventScroll: true });
+    if (document.activeElement === target) return;
+  }
+  ($('#action button:not(:disabled)') ?? $('#newBtn')).focus({ preventScroll: true });
+}
+
+function setup(opener) {
+  if (busy) return;
+  const previous = engine.state;
+  const initialTheme = engine.skin;
+  showGameDialog({
+    kind: 'setup',
+    restarting: !!previous,
+    themes: Object.entries(themes).map(([key, { label }]) => ({ key, label })),
+    initialTheme,
+    onPickToken: () => sfx('click'),
+    onStart: (players, theme) => {
+      try {
+        applyTheme(theme);
+        fresh(players);
+      } catch (error) {
+        console.error('New game failed:', error);
+        engine.state = previous;
+        applyTheme(initialTheme);
+        return false;
+      }
+      closeDialog();
+      sfx('click');
+      return true;
+    },
+  }, opener);
 }
 function tokenHTML(i,size=''){
   const {title,style:{backgroundPosition,borderColor}}=tokenAppearance(i);
@@ -81,7 +131,8 @@ function renderBoard(){
     button.className='tile'+(custom?' skin-tile '+(j%10===0?'corner':Math.floor(j/10)%2===0?'vertical':'horizontal'):'')+(engine.state&&P().pos===j?' active':'');
     button.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%;--lot:'+color(j)+';--theme:'+(t.tint||'#ae835a');
     button.title=b.n+(b.p?' · '+money(b.p):'');button.setAttribute('aria-label',button.title);
-    button.onclick=()=>{if(!busy)inspect(j)};
+    button.dataset.cell = j;
+    button.onclick = () => inspect(j, button);
     let html='';
     if(custom){
       let icon=b.type==='property'?t.icon:({start:'☀️',transport:'✈️',utility:'⚡',chance:'❔',daily:'✉️',beach:'🏖️',tax:'💶',migration:'📋',inspect:'🛂'}[b.type]||'');
@@ -91,8 +142,96 @@ function renderBoard(){
     button.innerHTML=html;el.append(button)
   })
 }
-function inspect(j){if(busy)return;let b=board[j],a=engine.state?.assets[j];let extra='';if(b.p){extra='<div class="stat"><span>Цена покупки</span><b>'+money(b.p)+'</b></div><div class="stat"><span>Владелец</span><b>'+(!a||a.owner===null?'Банк':esc(engine.state.players[a.owner].name))+'</b></div><div class="stat"><span>Залог</span><b>'+money(mortgage(j))+'</b></div>';if(b.type==='property'){let g=groups[b.g];extra+='<div class="stat"><span>Обычная аренда</span><b>'+money(g[2])+'</b></div><div class="stat"><span>Полная группа</span><b>'+money(g[2]*2)+'</b></div>'+[3,7,12,18,30].map((m,i)=>'<div class="stat"><span>'+(i===4?'Резорт':(i+1)+' вилл.')+'</span><b>'+money(g[2]*m)+'</b></div>').join('')+'<div class="stat"><span>Улучшение</span><b>'+money(g[3])+'</b></div>'}else if(b.type==='transport')extra+='<p>Аренда: €25 / €50 / €100 / €150 за 1–4 транспортных объекта.</p>';else extra+='<p>Аренда: сумма кубиков × 4 или × 9 за оба предприятия.</p>';if(a&&a.mortgage)extra+='<p class="notice">Объект в залоге — аренда не начисляется.</p>'}else{extra='<p>'+({start:'Получите €200 за каждый проход или остановку.',beach:'Отдохните, ничего не платите.',migration:'Обычное посещение бесплатно. При задержании: дубль, €50 или карточка освобождения.',inspect:'Немедленно отправляйтесь в миграционный офис.',chance:'Возьмите карточку неожиданных событий.',daily:'Возьмите карточку кипрских будней.',tax:'Заплатите банку '+money(b.amount)+'.'}[b.type])+'</p>'}modal('<div class="head prophead" style="--c:'+color(j)+'"><div><div class="eyebrow">КЛЕТКА '+(j+1)+'</div><h2>'+esc(b.n)+'</h2></div>'+closeBtn+'</div>'+extra)}
-function openManage(){if(busy||!engine.state||!manageAllowed())return;let i=manager(),p=engine.state.players[i],ids=own(i);modal('<div class="head"><div><div class="eyebrow">УПРАВЛЕНИЕ СОБСТВЕННОСТЬЮ</div><h2>'+esc(p.name)+' · '+money(p.cash)+'</h2></div>'+closeBtn+'</div><p class="subtle">В банке: '+stocks().v+' вилл, '+stocks().r+' резортов. Стройте равномерно, собрав полную группу.</p>'+(ids.length?ids.map(j=>{let b=board[j],a=engine.state.assets[j];let desc=a.mortgage?'В залоге':a.level===5?'Резорт':a.level?a.level+' вилл.':'Без построек';return '<div class="mgrow" style="border-left:4px solid '+color(j)+';padding-left:10px"><b>'+esc(b.n)+'</b><span class="subtle">'+desc+' · '+money(b.p)+'</span><div class="actions">'+(b.type==='property'?'<button data-m="build" data-j="'+j+'" '+(buildOK(j,i)&&engine.state.phase!=='debt'?'':'disabled')+'>'+(a.level===4?'Резорт':'Вилла')+' '+money(groups[b.g][3])+'</button><button class="secondary" data-m="sell" data-j="'+j+'" '+(sellOK(j)?'':'disabled')+'>Продать постройку</button>'+(a.level?'<button class="secondary" data-m="liquidate" data-j="'+j+'">Продать все постройки группы</button>':''):'')+(a.mortgage?'<button data-m="redeem" data-j="'+j+'" '+(p.cash>=redeem(j)?'':'disabled')+'>Выкуп '+money(redeem(j))+'</button>':'<button class="secondary" data-m="mortgage" data-j="'+j+'" '+(mortgageOK(j)?'':'disabled')+'>Залог '+money(mortgage(j))+'</button>')+'</div></div>'}).join(''):'<p>Пока нет собственности. Купите первый объект на поле.</p>')+'<button class="wide secondary" id="tradeBtn">Договориться об обмене</button>');document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>manageAction(b.dataset.m,+b.dataset.j));$('#tradeBtn').onclick=trade}
+function inspect(index, opener) {
+  if (busy) return;
+  const tile = board[index];
+  const asset = engine.state?.assets[index];
+  const kind = tile.type;
+  const group = kind === 'property' ? groups[tile.g] : null;
+  const cell = tile.p ? {
+    kind,
+    price: tile.p,
+    owner: asset?.owner != null ? engine.state.players[asset.owner].name : null,
+    mortgage: mortgage(index),
+    mortgaged: !!asset?.mortgage,
+    property: group ? { rent: group[2], buildPrice: group[3] } : null,
+  } : { kind, amount: tile.amount };
+  showGameDialog({ kind: 'inspect', index, name: tile.n, color: color(index), cell }, opener);
+}
+
+function manageAction(kind, index) {
+  if (busy) return;
+  const result = engine.manageAction(kind, index);
+  if (!result) return;
+  if (result === 'resolved') closeDialog();
+  session.changed();
+  if (result === 'updated') openManage();
+}
+
+function openManage(opener) {
+  if (busy || !engine.state || !manageAllowed()) return;
+  const index = manager();
+  const player = engine.state.players[index];
+  const { v, r } = stocks();
+  showGameDialog({
+    kind: 'manage',
+    owner: player.name,
+    balance: player.cash,
+    villas: v,
+    resorts: r,
+    properties: own(index).map(j => {
+      const tile = board[j];
+      const asset = engine.state.assets[j];
+      const amount = asset.mortgage ? redeem(j) : mortgage(j);
+      return {
+        index: j,
+        name: tile.n,
+        color: color(j),
+        price: tile.p,
+        level: asset.level,
+        mortgage: {
+          amount,
+          active: asset.mortgage,
+          available: asset.mortgage ? player.cash >= amount : mortgageOK(j),
+        },
+        buildings: tile.type === 'property' ? {
+          price: groups[tile.g][3],
+          canBuild: engine.state.phase !== 'debt' && buildOK(j, index),
+          canSell: sellOK(j),
+        } : null,
+      };
+    }),
+    onAction: manageAction,
+    onTrade: trade,
+  }, opener);
+}
+
+function trade() {
+  const index = manager();
+  const player = engine.state.players[index];
+  const others = living().filter(i => i !== index);
+  if (!others.length) return;
+  const properties = i => own(i).filter(tradeable).map(j => ({
+    index: j,
+    name: board[j].n,
+    mortgaged: engine.state.assets[j].mortgage,
+  }));
+  showGameDialog({
+    kind: 'trade',
+    owner: player.name,
+    properties: properties(index),
+    partners: others.map(i => ({ index: i, name: engine.state.players[i].name, properties: properties(i) })),
+    onTrade: ({ partner, offer, receive, giveCash, takeCash }) => {
+      const error = engine.executeTrade(partner, offer, receive, giveCash, takeCash);
+      if (!error) {
+        closeDialog();
+        session.changed();
+      }
+      return error;
+    },
+  });
+}
+
 function describeTurnPhase(state, player) {
   switch (state.phase) {
     case 'roll':
@@ -132,10 +271,12 @@ function describeTurnPhase(state, player) {
   }
 }
 
-function confirmBankruptcy() {
+function confirmBankruptcy(opener) {
   sfx('click');
-  modal('<div class="head"><h2>Объявить банкротство?</h2>'+closeBtn+'</div><p>Игрок выйдет из партии. Это действие нельзя отменить.</p><button id="confirmBankrupt" class="wide danger">Объявить банкротство</button>');
-  $('#confirmBankrupt').onclick = () => { closeDialog(); perform(bankrupt); };
+  showGameDialog({
+    kind: 'bankruptcy',
+    onConfirm: () => { closeDialog(); perform(bankrupt); },
+  }, opener);
 }
 
 const turnActions = {
@@ -148,19 +289,19 @@ const turnActions = {
   next: () => perform(advance),
   card: () => perform(applyCard),
   pass: () => perform(() => auctionStep(0)),
-  debtManage: () => { sfx('click'); openManage(); },
+  debtManage: opener => { sfx('click'); openManage(opener); },
   bankrupt: confirmBankruptcy,
   restart: setup,
   devBotStep: () => perform(botAction),
 };
 
-function onTurnAction(action) {
-  if (busy || $('#dialog').open) return;
-  turnActions[action]();
+function onTurnAction(action, opener) {
+  if (busy || dialog.open) return;
+  turnActions[action](opener);
 }
 
 function onBid(amount) {
-  if (busy || $('#dialog').open) return;
+  if (busy || dialog.open) return;
   perform(() => {
     const { bid, turn } = engine.state.auction;
     if (!Number.isInteger(amount) || amount < (bid ? bid + 5 : 10) || amount > engine.state.players[turn].cash) {
@@ -205,8 +346,7 @@ if (!state) {
   return;
 }
 $('#round').textContent = 'Раунд ' + state.round + ' · ход ' + state.turn;
-let m=manager();$('#owned').innerHTML=own(m).length?'<div class="ownedlist">'+own(m).map(j=>'<button class="chip" data-inspect="'+j+'" style="--c:'+color(j)+'">'+esc(board[j].n)+(engine.state.assets[j].mortgage?' 🔒':engine.state.assets[j].level?' · '+engine.state.assets[j].level:'')+'</button>').join('')+'</div>':'<p class="muted">Пока нет купленных объектов.</p>';document.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>inspect(+b.dataset.inspect));$('#manageBtn').disabled=!manageAllowed()||actingBot()||busy;}
-function rules(){modal('<div class="head"><h2>Как играть</h2>'+closeBtn+'</div><p>Ваш остров, ваши правила… почти. Скупайте недвижимость, собирайте аренду и стройте виллы.</p><h3>Ход</h3><p>Бросьте 2 кубика, выполните действие клетки. Дубль — дополнительный бросок; три подряд отправляют в миграцию. Старт приносит €200.</p><h3>Собственность</h3><p>Свободную недвижимость купите или выставьте на аукцион. Чужая недвижимость приносит владельцу аренду. Соберите всю цветовую группу для двойной базовой аренды и строительства.</p><h3>Строительство и управление</h3><p>Стройте равномерно до 4 вилл, затем резорт. В управлении можно продать постройки за половину цены, заложить объект за 50% стоимости, выкупить его с комиссией 10% или обменять собственность.</p><h3>Миграция</h3><p>Заплатите €50, используйте карточку освобождения или выбросьте дубль. После третьей неудачной попытки оплата обязательна.</p><h3>Победа</h3><p>Если не можете заплатить, продайте постройки, заложите объекты или договоритесь о продаже. При невозможности погасить долг объявите банкротство. Последний оставшийся игрок побеждает.</p><p class="subtle">Партия сохраняется в этом браузере. Режим: 2–6 игроков за одним устройством, включая компьютерных соперников. Выбор фигурок — при создании партии.</p>')}
+let m=manager();$('#owned').innerHTML=own(m).length?'<div class="ownedlist">'+own(m).map(j=>'<button class="chip" data-inspect="'+j+'" style="--c:'+color(j)+'">'+esc(board[j].n)+(engine.state.assets[j].mortgage?' 🔒':engine.state.assets[j].level?' · '+engine.state.assets[j].level:'')+'</button>').join('')+'</div>':'<p class="muted">Пока нет купленных объектов.</p>';document.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>inspect(+b.dataset.inspect,b));$('#manageBtn').disabled=!manageAllowed()||actingBot()||busy;}
 /* Sound effects, animated movement and computer opponents. */
 let busy=false, captureMotion=false, motions=[], audioCtx=null, soundOn=true, unlocked=false;
 function paintSound(){

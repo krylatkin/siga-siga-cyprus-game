@@ -98,9 +98,17 @@ async function loadAdapter({ storage = new Map(), math = Math, start = true, red
   } else {
     context.render = () => {};
   }
+  const get = document.querySelector.bind(document);
+  async function changeControl(selector, value) {
+    const control = get(selector);
+    // Use the browser setter so React observes the edit when it receives the DOM event.
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(control), 'value').set.call(control, String(value));
+    control.dispatchEvent(new window.Event(control.matches('input') ? 'input' : 'change', { bubbles: true }));
+    await new Promise(setImmediate);
+  }
   return {
-    ...vm.runInContext('({ engine, fresh, render, perform, manageAction, switchTheme })', context),
-    dev: context.window.SigaDeveloper, get: document.querySelector.bind(document), storage, timers, timerStarts
+    ...vm.runInContext('({ engine, fresh, render, perform, switchTheme })', context),
+    dev: context.window.SigaDeveloper, get, changeControl, storage, timers, timerStarts
   };
 }
 

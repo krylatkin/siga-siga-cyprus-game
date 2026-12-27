@@ -131,14 +131,17 @@ function check(game, phase, actor, balances) {
   assert.deepEqual(before.queue.map(d => [d.from, d.to, d.amount]), [[2, 0, 25], [3, 0, 25]]);
   game.get('#debtManage').click();
   assert.ok(game.get('#dialog').open);
-  game.manageAction('mortgage', 1);
+  assert.equal(game.get('[data-m="build"][data-j="1"]').disabled, true);
+  game.get('[data-m="mortgage"][data-j="1"]').click();
+  assert.equal(game.get('#dialog').open, false);
   const second = await game.reload();
   check(second, 'debt', 3, [1650, 1575, 10, 0]);
   assert.deepEqual(second.snapshot().queue, before.queue.slice(1));
   assert.equal(second.snapshot().after, 'finish');
   second.get('#debtManage').click();
   assert.ok(second.get('#dialog').open);
-  second.manageAction('mortgage', 2);
+  second.get('[data-m="mortgage"][data-j="2"]').click();
+  assert.equal(second.get('#dialog').open, false);
   const done = await second.reload();
   check(done, 'end', 0, [1675, 1575, 10, 15]);
   assert.deepEqual(done.snapshot().queue, []);
@@ -167,7 +170,7 @@ function check(game, phase, actor, balances) {
   const saved = game.storage.get(key);
   game.dev.enter();
   assert.ok(game.dev.isActive());
-  game.get('#closeDialog').onclick();
+  game.get('#closeDialog').click();
   clickPass(game);
   game.engine.debugBalance(0, 5);
   game.switchTheme('coffee');
@@ -195,7 +198,7 @@ for (const pause of [null, 'button', 'close']) {
 
   if (pause) {
     const [pending] = game.timers;
-    game.get('#rulesBtn').onclick();
+    game.get('#rulesBtn').click();
     assert.ok(game.get('#dialog').open);
     assert.equal(game.timers.size, 0, 'Opening rules must cancel the pending bid');
     pending.callback(); // Even a callback already queued must respect the dialog.
@@ -203,7 +206,7 @@ for (const pause of [null, 'button', 'close']) {
     game.unchanged(state);
     assert.equal(game.timers.size, 0, 'No bot timer while rules are open');
 
-    if (pause === 'button') game.get('#closeDialog').onclick();
+    if (pause === 'button') game.get('#closeDialog').click();
     else game.get('#dialog').close(); // Escape fires close without a button click.
     assert.ok(!game.get('#dialog').open);
     assert.equal(game.timers.size, 1, 'Closing rules must resume the bot via ' + pause);
