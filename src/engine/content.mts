@@ -1,5 +1,7 @@
 // Canonical Russian content. Game rules and amounts live in engine.mjs.
 export const classicContent = {
+  theme: { label: 'Кипр · классика', title: 'Большие деньги, маленький остров' },
+  debugNames: ['Тестовый игрок', 'Тестовый соперник'],
   groups: [
     'Деревушки',
     'Ларнака',
@@ -90,4 +92,9 @@ export const classicContent = {
   ],
   newAddress: 'Новый адрес',
   goTo: 'Перейди на {{property}}.',
+} as const;
+
+export const tradeErrors = {
+  invalid: 'Проверьте суммы и объекты: недостаточно средств или неверный ввод.',
+  declined: 'Компьютер не согласен на эту сделку. Предложите более выгодный обмен.',
 } as const;

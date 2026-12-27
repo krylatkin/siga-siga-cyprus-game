@@ -1,7 +1,7 @@
 // Plain templates double as the readable v1 fallback for headless clients.
 // No i18next, browser APIs or language preferences in the game engine.
 export const eventTemplates = {
-  welcome: 'Добро пожаловать на Кипр! Каждый игрок получил €1 600.',
+  welcome: 'Добро пожаловать на Кипр! Каждый игрок получил {{amount}}.',
   income: '{{player}} получает {{amount}} · {{reason}}',
   expense: '{{player}} платит {{amount}} · {{reason}}',
   transfer: '{{player}} платит {{amount}} · {{reason}} → {{recipient}}',
@@ -84,3 +84,7 @@ export const reasonTemplates = {
   redeem: 'выкуп · {{property}}',
   mortgage: 'залог · {{property}}',
 } as const;
+
+export function fallbackReason(code: keyof typeof reasonTemplates, property?: string) {
+  return reasonTemplates[code].replace('{{property}}', () => property ?? '');
+}

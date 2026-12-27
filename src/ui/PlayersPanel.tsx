@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { PlayerToken } from './PlayerToken.tsx';
 
 type PlayerRow = Readonly<{
@@ -21,21 +22,22 @@ export type PlayersPanelProps = Readonly<{
 }>;
 
 export function PlayersPanel({ roster, formatMoney }: PlayersPanelProps) {
+  const { t } = useTranslation(['game', 'common']);
   return (
     <>
       <div className="panelhead">
-        <h2>Игроки</h2>
-        <span id="playersCount">{roster && `${roster.activeCount} из ${roster.players.length}`}</span>
+        <h2>{t('common:players')}</h2>
+        <span id="playersCount">{roster && t('roster', { active: roster.activeCount, total: roster.players.length })}</span>
       </div>
       <div id="players">
-        {roster === null ? <p className="muted">Добавьте 2–6 игроков.</p> : roster.players.map((player, index) => {
-          const status = player.dead ? 'Банкрот' : player.jail ? 'Миграция' : `${player.ownedCount} объектов`;
+        {roster === null ? <p className="muted">{t('rosterEmpty')}</p> : roster.players.map((player, index) => {
+          const status = player.dead ? t('bankrupt') : player.jail ? t('migration') : t('owned', { count: player.ownedCount });
           const rowClass = `player${index === roster.currentIndex ? ' on' : ''}${player.dead ? ' dead' : ''}`;
           return (
             <div className={rowClass} key={index}>
               <PlayerToken index={player.token} />
               <div>
-                <strong>{player.name}{player.bot && <> <span className="bot-tag">КОМП</span></>}</strong>
+                <strong>{player.name}{player.bot && <> <span className="bot-tag">{t('botTag')}</span></>}</strong>
                 <small>{status}{player.free ? ' · 🎫' : ''}</small>
               </div>
               <span className="money">{formatMoney(player.cash)}</span>

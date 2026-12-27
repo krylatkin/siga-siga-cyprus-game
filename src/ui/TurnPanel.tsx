@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useRef, type ReactNode } from 'react';
 import { PlayerToken } from './PlayerToken.tsx';
 
@@ -39,6 +40,7 @@ export type TurnPanelProps = Readonly<{
 const diceFaces = ['–', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 
 export function TurnPanel({ turn, dice, rolling, busy, formatMoney, onAction, onBid }: TurnPanelProps) {
+  const { t } = useTranslation(['game', 'common']);
   const bidInput = useRef<HTMLInputElement>(null);
   const player = turn?.player;
 
@@ -53,78 +55,80 @@ export function TurnPanel({ turn, dice, rolling, busy, formatMoney, onAction, on
   switch (phase?.kind) {
     case 'roll':
       actions = <>
-        {action('roll', phase.inOffice ? 'Ждать дубль' : 'Бросить кубики')}
-        {phase.inOffice && action('release', 'Оплатить €50', 'secondary')}
-        {phase.inOffice && phase.hasReleaseCard && action('free', 'Использовать карточку', 'secondary')}
+        {action('roll', phase.inOffice ? t('waitForDoubles') : t('rollDice'))}
+        {phase.inOffice && action('release', t('payRelease', { amount: formatMoney(50) }), 'secondary')}
+        {phase.inOffice && phase.hasReleaseCard && action('free', t('useReleaseCard'), 'secondary')}
       </>;
       break;
     case 'buy':
       actions = <>
-        {action('buy', 'Купить ' + formatMoney(phase.price), '', !phase.canBuy)}
-        {action('auction', 'Аукцион', 'secondary')}
+        {action('buy', t('buy', { price: formatMoney(phase.price) }), '', !phase.canBuy)}
+        {action('auction', t('auction'), 'secondary')}
       </>;
       break;
     case 'end':
-      actions = action('next', 'Передать ход');
+      actions = action('next', t('nextTurn'));
       break;
     case 'card':
       notice = <div className="notice">
         <div className={phase.daily ? 'deckimg daily' : 'deckimg'} />
-        <div className="eyebrow">{phase.daily ? 'КИПРСКИЕ БУДНИ' : 'СИГА-СИГА'}</div>
+        <div className="eyebrow">{phase.daily ? t('dailyDeck') : t('chanceDeck')}</div>
         <h3>{phase.title}</h3>
         <p>{phase.description}</p>
         <div style={{ clear: 'both' }} />
       </div>;
-      actions = action('card', 'Выполнить карточку');
+      actions = action('card', t('applyCard'));
       break;
     case 'auction':
       notice = <div className="notice">
         <b>{phase.property}</b>
-        <div>Сейчас ставка: {phase.bidder} · {formatMoney(phase.balance)}</div>
-        <div>Лучшая ставка: {phase.leadingBid ? formatMoney(phase.leadingBid.amount) + ' · ' + phase.leadingBid.name : '—'}</div>
+        <div>{t('bidder', { replace: { player: phase.bidder, balance: formatMoney(phase.balance) }, nest: false })}</div>
+        <div>{phase.leadingBid ? t('leadingBid', {
+          replace: { amount: formatMoney(phase.leadingBid.amount), player: phase.leadingBid.name }, nest: false,
+        }) : t('noLeadingBid')}</div>
         {!turn?.bot && <>
-          <label htmlFor="bidVal">Ваша ставка</label>
+          <label htmlFor="bidVal">{t('yourBid')}</label>
           <input key={phase.bidKey} ref={bidInput} id="bidVal" type="number" min={phase.minimum}
             step={5} max={phase.balance} defaultValue={phase.minimum} />
         </>}
       </div>;
       actions = <>
         <button id="bid" type="button" disabled={busy || phase.balance < phase.minimum}
-          onClick={() => onBid(bidInput.current?.valueAsNumber ?? NaN)}>Сделать ставку</button>
-        {action('pass', 'Пас', 'secondary')}
+          onClick={() => onBid(bidInput.current?.valueAsNumber ?? NaN)}>{t('bid')}</button>
+        {action('pass', t('pass'), 'secondary')}
       </>;
       break;
     case 'debt':
-      notice = <div className="notice">{phase.debtor}: долг {formatMoney(phase.amount)} · {phase.reason}</div>;
+      notice = <div className="notice">{t('debt', { replace: { player: phase.debtor, amount: formatMoney(phase.amount), reason: phase.reason }, nest: false })}</div>;
       actions = <>
-        {action('debtManage', 'Найти деньги')}
-        {action('bankrupt', 'Банкротство', 'danger')}
+        {action('debtManage', t('raiseMoney'))}
+        {action('bankrupt', t('bankruptcy'), 'danger')}
       </>;
       break;
     case 'won':
       notice = <p className="winner">🏆 {phase.winner}</p>;
-      actions = action('restart', 'Новая партия');
+      actions = action('restart', t('common:newParty'));
       break;
   }
 
   if (turn?.bot) {
-    actions = turn.bot.manual ? action('devBotStep', 'Шаг компьютера') :
-      <div className="thinking"><span /><span /><span /> {turn.bot.name} думает…</div>;
+    actions = turn.bot.manual ? action('devBotStep', t('botStep')) :
+      <div className="thinking"><span /><span /><span /> {t('thinking', { replace: { player: turn.bot.name }, nest: false })}</div>;
   }
 
   return <>
-    <div className="eyebrow">СЕЙЧАС ИГРАЕТ</div>
+    <div className="eyebrow">{t('currentPlayer')}</div>
     <div id="current">
       {player ? <div className="person">
         <PlayerToken index={player.token} size="big" />
         <div>
-          <h2>{player.name}{player.bot && <> <span className="bot-tag">КОМП</span></>}</h2>
+          <h2>{player.name}{player.bot && <> <span className="bot-tag">{t('botTag')}</span></>}</h2>
           <p>{formatMoney(player.cash)} · {player.location}</p>
         </div>
-      </div> : <div className="person"><h2>Добро пожаловать!</h2></div>}
+      </div> : <div className="person"><h2>{t('welcome')}</h2></div>}
     </div>
     <div className={rolling ? 'dice rolling' : 'dice'} id="dice">
-      {dice.map((face, index) => <span key={index} aria-label={turn && !rolling ? 'Кубик ' + face : undefined}>
+      {dice.map((face, index) => <span key={index} aria-label={turn && !rolling ? t('die', { face }) : undefined}>
         {diceFaces[face] ?? '–'}
       </span>)}
     </div>
@@ -133,7 +137,7 @@ export function TurnPanel({ turn, dice, rolling, busy, formatMoney, onAction, on
         <div className="actiontext">{turn.message}</div>
         {notice}
         <div className="actions">{actions}</div>
-      </> : action('begin', 'Начать игру', 'wide')}
+      </> : action('begin', t('begin'), 'wide')}
     </div>
   </>;
 }

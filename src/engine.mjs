@@ -1,13 +1,13 @@
 /* Game engine: no DOM, storage, timers, audio or rendering. Each instance has its own state, board and random source. */
-import { classicContent } from './engine/content.mts';
-import { cardLogKind, fallbackText } from './engine/events.mts';
+import { classicContent, tradeErrors } from './engine/content.mts';
+import { cardLogKind, fallbackReason, fallbackText } from './engine/events.mts';
 import { createRandomActions } from './engine/random.mts';
 
 export function createGameEngine({
   content = classicContent,
   random = Math.random,
   onEvent = () => {},
-  themeConfig = { classic: { label: 'Кипр · классика' } },
+  themeConfig = { classic: classicContent.theme },
 } = {}) {
   let S = null;
   const money = (n) => '€' + Number(n).toLocaleString('ru-RU');
@@ -152,6 +152,7 @@ export function createGameEngine({
     return true;
   }
   function fresh(names) {
+    const welcome = describe('welcome', { amount: 1600 });
     S = {
       version: 1,
       skin,
@@ -173,7 +174,7 @@ export function createGameEngine({
       double: 0,
       round: 1,
       turn: 1,
-      log: [{ text: fallbackText(describe('welcome'), money), kind: 'income', event: describe('welcome') }],
+      log: [{ text: fallbackText(welcome, n => money(n).replaceAll('\u00a0', ' ')), kind: 'income', event: welcome }],
       decks: { chance: shuffle(cards.chance.map((_, i) => i)), daily: shuffle(cards.daily.map((_, i) => i)) },
       queue: [],
       after: null,
@@ -226,6 +227,10 @@ export function createGameEngine({
   function place(propertyId) {
     return { propertyId, property: board[propertyId].n };
   }
+  function paymentReason(reasonCode, propertyId) {
+    const details = propertyId === undefined ? { reasonCode } : { reasonCode, ...place(propertyId) };
+    return { why: fallbackReason(reasonCode, details.property), details };
+  }
   function promptTurn(code, params) {
     S.messageEvent = describe(code, params);
     S.message = fallbackText(S.messageEvent, money);
@@ -244,6 +249,10 @@ export function createGameEngine({
     S.players[i].cash += a;
     const kind = a >= 0 ? 'income' : 'expense';
     report(kind, kind, { ...actor(i), amount: Math.abs(a), reason: why, ...details });
+  }
+  function propertyCash(i, amount, code, propertyId) {
+    const { why, details } = paymentReason(code, propertyId);
+    cash(i, amount, why, details);
   }
   function endCheck() {
     if (living().length === 1) {
@@ -347,7 +356,10 @@ export function createGameEngine({
     let p = P(),
       old = p.pos,
       total = old + distance;
-    if (distance > 0 && total >= 40) cash(S.cur, 200, 'прошёл Старт', { reasonCode: 'start' });
+    if (distance > 0 && total >= 40) {
+      const { why, details } = paymentReason('start');
+      cash(S.cur, 200, why, details);
+    }
     p.pos = ((total % 40) + 40) % 40;
     emit({ type: 'motion', player: S.cur, from: old, to: p.pos, distance });
     report('moved', board[p.pos].type === 'migration' ? 'expense' : 'move', { ...actor(), ...place(p.pos) });
@@ -372,8 +384,7 @@ export function createGameEngine({
             from: S.cur,
             to: a.owner,
             amount: fee,
-            why: 'аренда ' + b.n,
-            details: { reasonCode: 'rent', ...place(j) },
+            ...paymentReason('rent', j),
           },
         ]);
         if (S.phase !== 'debt')
@@ -382,7 +393,7 @@ export function createGameEngine({
     } else if (b.type === 'inspect') sendJail();
     else if (b.type === 'tax')
       settle([
-        { from: S.cur, to: null, amount: b.amount, why: b.n, details: { reasonCode: 'tax', ...place(j) } },
+        { from: S.cur, to: null, amount: b.amount, ...paymentReason('tax', j) },
       ]);
     else if (b.type === 'chance' || b.type === 'daily') drawCard(b.type);
     else finishMove();
@@ -469,8 +480,7 @@ export function createGameEngine({
               from: S.cur,
               to: null,
               amount: 50,
-              why: 'оформление документов',
-              details: { reasonCode: 'release' },
+              ...paymentReason('release'),
             },
           ],
           'forcedMove',
@@ -615,27 +625,21 @@ export function createGameEngine({
       report(a.level === 5 ? 'resort' : 'villa', 'build', { ...actor(i), ...place(j) });
     } else if (kind === 'sell' && sellOK(j)) {
       a.level--;
-      cash(i, Math.floor(groups[b.g][3] / 2), 'продажа постройки · ' + b.n, {
-        reasonCode: 'sell',
-        ...place(j),
-      });
+      propertyCash(i, Math.floor(groups[b.g][3] / 2), 'sell', j);
     } else if (kind === 'liquidate' && b.type === 'property') {
       for (let x of groupIds(b.g)) {
         let aa = S.assets[x];
         if (aa.owner === i && aa.level) {
-          cash(i, Math.floor((aa.level * groups[b.g][3]) / 2), 'продажа построек · ' + board[x].n, {
-            reasonCode: 'liquidate',
-            ...place(x),
-          });
+          propertyCash(i, Math.floor((aa.level * groups[b.g][3]) / 2), 'liquidate', x);
           aa.level = 0;
         }
       }
     } else if (kind === 'mortgage' && mortgageOK(j)) {
       a.mortgage = true;
-      cash(i, mortgage(j), 'залог · ' + b.n, { reasonCode: 'mortgage', ...place(j) });
+      propertyCash(i, mortgage(j), 'mortgage', j);
     } else if (kind === 'redeem' && a.mortgage && p.cash >= redeem(j)) {
       a.mortgage = false;
-      cash(i, -redeem(j), 'выкуп · ' + b.n, { reasonCode: 'redeem', ...place(j) });
+      propertyCash(i, -redeem(j), 'redeem', j);
     }
     if (S.phase === 'debt' && S.players[S.queue[0].from].cash >= S.queue[0].amount) {
       processQueue();
@@ -722,7 +726,7 @@ export function createGameEngine({
     if (redeems.length) {
       let j = redeems[0];
       S.assets[j].mortgage = false;
-      cash(i, -redeem(j), 'выкуп · ' + board[j].n, { reasonCode: 'redeem', ...place(j) });
+      propertyCash(i, -redeem(j), 'redeem', j);
     }
     for (let n = 0; n < 2; n++) {
       let choices = own(i)
@@ -744,10 +748,7 @@ export function createGameEngine({
       let sell = own(i).find((j) => sellOK(j));
       if (sell !== undefined) {
         S.assets[sell].level--;
-        cash(i, Math.floor(groups[board[sell].g][3] / 2), 'продажа постройки · ' + board[sell].n, {
-          reasonCode: 'sell',
-          ...place(sell),
-        });
+        propertyCash(i, Math.floor(groups[board[sell].g][3] / 2), 'sell', sell);
         continue;
       }
       let developed = own(i).find((j) => S.assets[j].level > 0);
@@ -755,10 +756,7 @@ export function createGameEngine({
         let g = board[developed].g;
         for (let j of groupIds(g)) {
           if (S.assets[j].owner === i && S.assets[j].level) {
-            cash(i, Math.floor((S.assets[j].level * groups[g][3]) / 2), 'продажа построек · ' + board[j].n, {
-              reasonCode: 'liquidate',
-              ...place(j),
-            });
+            propertyCash(i, Math.floor((S.assets[j].level * groups[g][3]) / 2), 'liquidate', j);
             S.assets[j].level = 0;
           }
         }
@@ -769,7 +767,7 @@ export function createGameEngine({
         .sort((a, b) => board[a].p - board[b].p)[0];
       if (j !== undefined) {
         S.assets[j].mortgage = true;
-        cash(i, mortgage(j), 'залог · ' + board[j].n, { reasonCode: 'mortgage', ...place(j) });
+        propertyCash(i, mortgage(j), 'mortgage', j);
         continue;
       }
       break;
@@ -799,8 +797,7 @@ export function createGameEngine({
                 from: i,
                 to: null,
                 amount: 50,
-                why: 'оформление документов',
-                details: { reasonCode: 'release' },
+                ...paymentReason('release'),
               },
             ],
             'release',
@@ -860,8 +857,7 @@ export function createGameEngine({
             from: S.cur,
             to: null,
             amount: 50,
-            why: 'оформление документов',
-            details: { reasonCode: 'release' },
+            ...paymentReason('release'),
           },
         ],
         'release',
@@ -878,7 +874,7 @@ export function createGameEngine({
     report('releaseCard', 'event', actor());
     return true;
   }
-  function executeTrade(k, j, x, g, t) {
+  function executeTrade(k, j, x, g, t, formatError = code => tradeErrors[code]) {
     const i = manager(),
       p = S.players[i],
       q = S.players[k];
@@ -900,12 +896,12 @@ export function createGameEngine({
       (j >= 0 && (!S.assets[j] || S.assets[j].owner !== i || !tradeable(j))) ||
       (x >= 0 && (!S.assets[x] || S.assets[x].owner !== k || !tradeable(x)))
     )
-      return 'Проверьте суммы и объекты: недостаточно средств или неверный ввод.';
+      return formatError('invalid');
     if (q.bot) {
       const incoming = g + (j >= 0 ? aiValue(j, k) : 0),
         outgoing = t + (x >= 0 ? aiValue(x, k) : 0);
       if (incoming < outgoing * 1.05 || (q.cash + g - t < reserve(k) && t > g))
-        return 'Компьютер не согласен на эту сделку. Предложите более выгодный обмен.';
+        return formatError('declined');
     }
     if (j >= 0) S.assets[j].owner = k;
     if (x >= 0) S.assets[x].owner = i;
@@ -961,15 +957,15 @@ export function createGameEngine({
     land();
     return true;
   }
-  function debugScenario(name) {
+  function debugScenario(name, debugNames = classicContent.debugNames) {
     if (!S || !['fresh', 'buy', 'auction', 'rent', 'debt', 'build', 'jail', 'card'].includes(name))
       return false;
     const human = living().find((i) => !S.players[i].bot) ?? living()[0],
       other = living().find((i) => i !== human);
     if (name === 'fresh') {
       fresh([
-        { name: 'Тестовый игрок', token: 0, bot: false },
-        { name: 'Тестовый соперник', token: 1, bot: false },
+        { name: debugNames[0], token: 0, bot: false },
+        { name: debugNames[1], token: 1, bot: false },
       ]);
       return true;
     }

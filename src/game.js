@@ -1,5 +1,5 @@
 'use strict';
-const $=s=>document.querySelector(s), money=n=>'€'+Number(n).toLocaleString('ru-RU'), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s), money=formatMoney, esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const engine=createGameEngine({themeConfig:SIGA_THEMES,onEvent:e=>{if(e.type==='sound')sfx(e.kind);if(e.type==='motion')recordMotion(e.player,e.from,e.to,e.distance)}});
 const {board,groups,themes,cardData,P,living,own,groupIds,complete,color,mortgage,redeem,rent,logKind,log,advance,settle,processQueue,sendJail,move,land,drawCard,applyCard,roll,buy,startAuction,auctionStep,bankrupt,stocks,buildOK,sellOK,mortgageOK,manager,manageAllowed,tradeable,actingIndex,actingBot,aiValue,reserve,botAction}=engine;
@@ -21,15 +21,16 @@ const session=createLocalSession({
   playBot:()=>perform(botAction,engine.state.phase==='roll'&&!(P().jail&&(P().free>0||P().wait>=1&&P().cash>reserve(engine.state.cur)+50))),
   render:()=>render()
 });
-const saveMessages={
-  empty:'Сохранение на устройстве',
-  saved:'✓ Партия сохранена',
-  failed:'Не удалось сохранить партию',
-  test:'⚙ Тестовая копия · не сохраняется'
+const gameText = (key, values) => translate('game:' + key, values);
+const eventContent = {
+  cellName,
+  cardText: (deck, index, theme, field, original) => cardText(engine, deck, index, theme, field, original),
 };
+const formatEvent = (text, event) => eventText(text, event, translate, money, eventContent);
+const tileName = index => cellName(index, engine.skin);
 function fresh(names){session.cancelBot();engine.fresh(names);session.changed()}
 function applyTheme(key){engine.applyTheme(key)}
-function themeOptions(){return Object.entries(themes).map(([k,t])=>'<option value="'+k+'" '+(k===engine.skin?'selected':'')+'>'+esc(t.label)+'</option>').join('')}
+function themeOptions(){return Object.keys(themes).map(k=>'<option value="'+k+'" '+(k===engine.skin?'selected':'')+'>'+esc(themeText(k, 'label'))+'</option>').join('')}
 function switchTheme(next){if(busy||!engine.switchTheme(next))return false;if(!devSession)try{localStorage.setItem('siga-skin',engine.skin)}catch{}session.changed();return true}
 function clearDialogContent() {
   if (dialogKind === 'developer') developerDialogBody.replaceChildren();
@@ -96,7 +97,7 @@ function setup(opener) {
   showGameDialog({
     kind: 'setup',
     restarting: !!previous,
-    themes: Object.entries(themes).map(([key, { label }]) => ({ key, label })),
+    themes: Object.keys(themes),
     initialTheme,
     onPickToken: () => sfx('click'),
     onStart: (players, theme) => {
@@ -117,26 +118,27 @@ function setup(opener) {
 }
 function tokenHTML(i,size=''){
   const {title,style:{backgroundPosition,borderColor}}=tokenAppearance(i);
-  return '<span class="token '+size+'" data-token="'+i+'" style="background-position:'+backgroundPosition+';border-color:'+borderColor+'" title="'+title+'"></span>';
+  return '<span class="token '+size+'" data-token="'+i+'" style="background-position:'+backgroundPosition+';border-color:'+borderColor+'" title="'+esc(title)+'"></span>';
 }
 function tileRect(j){let corner=15.4,step=(100-2*corner)/9;if(j===0)return [0,100-corner,corner,corner];if(j===10)return [100-corner,100-corner,corner,corner];if(j===20)return [100-corner,0,corner,corner];if(j===30)return [0,0,corner,corner];let side=Math.floor(j/10),n=j%10-1;if(side===0)return [corner+n*step,100-corner,step,corner];if(side===1)return [100-corner,100-corner-(n+1)*step,corner,step];if(side===2)return [100-corner-(n+1)*step,0,step,corner];return [0,corner+n*step,corner,step]}
 function renderBoard(){
   let el=$('#board'),t=themes[engine.skin],custom=engine.skin!=='classic';
   el.dataset.skin=engine.skin;
   let select=$('#themeSelect');if(select){select.value=engine.skin;select.disabled=busy}
-  let center=$('#themeCenter');if(center){center.hidden=!custom;center.style.backgroundPosition=t.atlas||'';center.innerHTML=custom?'<div class="theme-title"><strong>СИГА-СИГА</strong><span>'+esc(t.title)+'</span></div>':''}
+  let center=$('#themeCenter');if(center){center.hidden=!custom;center.style.backgroundPosition=t.atlas||'';center.innerHTML=custom?'<div class="theme-title"><strong>'+esc(translate('common:brand'))+'</strong><span>'+esc(themeText(engine.skin, 'title'))+'</span></div>':''}
   el.querySelectorAll('.tile').forEach(e=>e.remove());
   board.forEach((b,j)=>{
     let [x,y,w,h]=tileRect(j),a=engine.state?.assets[j],button=document.createElement('button');
     button.className='tile'+(custom?' skin-tile '+(j%10===0?'corner':Math.floor(j/10)%2===0?'vertical':'horizontal'):'')+(engine.state&&P().pos===j?' active':'');
     button.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%;--lot:'+color(j)+';--theme:'+(t.tint||'#ae835a');
-    button.title=b.n+(b.p?' · '+money(b.p):'');button.setAttribute('aria-label',button.title);
+    const name = tileName(j);
+    button.title=name+(b.p?' · '+money(b.p):'');button.setAttribute('aria-label',button.title);
     button.dataset.cell = j;
     button.onclick = () => inspect(j, button);
     let html='';
     if(custom){
       let icon=b.type==='property'?t.icon:({start:'☀️',transport:'✈️',utility:'⚡',chance:'❔',daily:'✉️',beach:'🏖️',tax:'💶',migration:'📋',inspect:'🛂'}[b.type]||'');
-      html='<span class="skin-label"><span class="skin-icon">'+icon+'</span><strong>'+esc(b.n)+'</strong><small>'+(b.p?money(b.p):b.amount?money(b.amount):'')+'</small></span>';
+      html='<span class="skin-label"><span class="skin-icon">'+icon+'</span><strong>'+esc(name)+'</strong><small>'+(b.p?money(b.p):b.amount?money(b.amount):'')+'</small></span>';
     }
     if(engine.state){let tokens=engine.state.players.filter(p=>!p.dead&&p.pos===j).map(p=>tokenHTML(p.token,'tiny')).join('');html+='<span class="markers">'+tokens+'</span>'+(a.owner!==null?'<span class="owner" style="background:'+playerTokens[engine.state.players[a.owner].token]?.color+'">'+(a.mortgage?'🔒 ':a.level===5?'★ ':a.level?'⌂'+a.level+' ':'')+esc(engine.state.players[a.owner].name)+'</span>':'')}
     button.innerHTML=html;el.append(button)
@@ -156,7 +158,7 @@ function inspect(index, opener) {
     mortgaged: !!asset?.mortgage,
     property: group ? { rent: group[2], buildPrice: group[3] } : null,
   } : { kind, amount: tile.amount };
-  showGameDialog({ kind: 'inspect', index, name: tile.n, color: color(index), cell }, opener);
+  showGameDialog({ kind: 'inspect', index, theme: engine.skin, color: color(index), cell }, opener);
 }
 
 function manageAction(kind, index) {
@@ -177,6 +179,7 @@ function openManage(opener) {
     kind: 'manage',
     owner: player.name,
     balance: player.cash,
+    theme: engine.skin,
     villas: v,
     resorts: r,
     properties: own(index).map(j => {
@@ -185,7 +188,6 @@ function openManage(opener) {
       const amount = asset.mortgage ? redeem(j) : mortgage(j);
       return {
         index: j,
-        name: tile.n,
         color: color(j),
         price: tile.p,
         level: asset.level,
@@ -213,16 +215,16 @@ function trade() {
   if (!others.length) return;
   const properties = i => own(i).filter(tradeable).map(j => ({
     index: j,
-    name: board[j].n,
     mortgaged: engine.state.assets[j].mortgage,
   }));
   showGameDialog({
     kind: 'trade',
     owner: player.name,
+    theme: engine.skin,
     properties: properties(index),
     partners: others.map(i => ({ index: i, name: engine.state.players[i].name, properties: properties(i) })),
     onTrade: ({ partner, offer, receive, giveCash, takeCash }) => {
-      const error = engine.executeTrade(partner, offer, receive, giveCash, takeCash);
+      const error = engine.executeTrade(partner, offer, receive, giveCash, takeCash, code => code);
       if (!error) {
         closeDialog();
         session.changed();
@@ -243,7 +245,11 @@ function describeTurnPhase(state, player) {
     case 'card': {
       const { deck, idx } = state.draw;
       const [title, description] = cardData(deck, idx);
-      return { kind: 'card', daily: deck === 'daily', title, description };
+      return {
+        kind: 'card', daily: deck === 'daily',
+        title: eventContent.cardText(deck, idx, engine.skin, 'title', title),
+        description: eventContent.cardText(deck, idx, engine.skin, 'description', description),
+      };
     }
     case 'auction': {
       const { j, turn, bid, leader, active } = state.auction;
@@ -251,7 +257,7 @@ function describeTurnPhase(state, player) {
       return {
         kind: 'auction',
         bidKey: [!!devSession, state.turn, j, turn, bid, active.length].join(':'),
-        property: board[j].n,
+        property: tileName(j),
         bidder: bidder.name,
         balance: bidder.cash,
         leadingBid: leader === null ? null : { amount: bid, name: state.players[leader].name },
@@ -259,8 +265,11 @@ function describeTurnPhase(state, player) {
       };
     }
     case 'debt': {
-      const { from, amount, why } = state.queue[0];
-      return { kind: 'debt', debtor: state.players[from].name, amount, reason: why };
+      const { from, amount, why, details } = state.queue[0];
+      return {
+        kind: 'debt', debtor: state.players[from].name, amount,
+        reason: reasonText(why, details, engine.skin, translate, eventContent),
+      };
     }
     case 'won':
       return { kind: 'won', winner: state.players[living()[0]].name };
@@ -305,7 +314,7 @@ function onBid(amount) {
   perform(() => {
     const { bid, turn } = engine.state.auction;
     if (!Number.isInteger(amount) || amount < (bid ? bid + 5 : 10) || amount > engine.state.players[turn].cash) {
-      alert('Введите допустимую ставку.');
+      alert(gameText('invalidBid'));
       return false;
     }
     auctionStep(amount);
@@ -317,8 +326,8 @@ function paintTurnPanel(dice = engine.state?.dice ?? [0, 0], rolling = false) {
 }
 
 function render(){
-$('#saveStatus').textContent=saveMessages[session.saveStatus];
-renderEventLog({entries:engine.state?.log??null,classifyLegacyEntry:logKind});
+$('#saveStatus').textContent=gameText('save.' + session.saveStatus);
+renderEventLog({entries:engine.state?.log??null,classifyLegacyEntry:logKind,formatEntry:formatEvent});
 const state=engine.state;
 renderPlayersPanel({
   roster:state?{
@@ -332,25 +341,25 @@ renderBoard();
 const player = state ? P() : null;
 window.SigaMobile?.onRender(player?.pos ?? null);
 turnView = player ? {
-  player: { name: player.name, token: player.token, bot: player.bot, cash: player.cash, location: board[player.pos].n },
-  message: state.message,
+  player: { name: player.name, token: player.token, bot: player.bot, cash: player.cash, location: tileName(player.pos) },
+  message: formatEvent(state.message, state.messageEvent),
   phase: describeTurnPhase(state, player),
   bot: state.phase !== 'won' && actingBot() ? { name: state.players[actingIndex()].name, manual: !!devSession } : null,
 } : null;
 paintTurnPanel();
 
 if (!state) {
-  $('#round').textContent = 'Новая партия';
-  $('#owned').innerHTML = '<p class="muted">Собственность появится в игре.</p>';
+  $('#round').textContent = translate('common:newParty');
+  $('#owned').innerHTML = '<p class="muted">' + esc(gameText('ownedBeforeStart')) + '</p>';
   $('#manageBtn').disabled = true;
   return;
 }
-$('#round').textContent = 'Раунд ' + state.round + ' · ход ' + state.turn;
-let m=manager();$('#owned').innerHTML=own(m).length?'<div class="ownedlist">'+own(m).map(j=>'<button class="chip" data-inspect="'+j+'" style="--c:'+color(j)+'">'+esc(board[j].n)+(engine.state.assets[j].mortgage?' 🔒':engine.state.assets[j].level?' · '+engine.state.assets[j].level:'')+'</button>').join('')+'</div>':'<p class="muted">Пока нет купленных объектов.</p>';document.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>inspect(+b.dataset.inspect,b));$('#manageBtn').disabled=!manageAllowed()||actingBot()||busy;}
+$('#round').textContent = gameText('round', { round: state.round, turn: state.turn });
+let m=manager();$('#owned').innerHTML=own(m).length?'<div class="ownedlist">'+own(m).map(j=>'<button class="chip" data-inspect="'+j+'" style="--c:'+color(j)+'">'+esc(tileName(j))+(engine.state.assets[j].mortgage?' 🔒':engine.state.assets[j].level?' · '+engine.state.assets[j].level:'')+'</button>').join('')+'</div>':'<p class="muted">' + esc(gameText('ownedEmpty')) + '</p>';document.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>inspect(+b.dataset.inspect,b));$('#manageBtn').disabled=!manageAllowed()||actingBot()||busy;}
 /* Sound effects, animated movement and computer opponents. */
 let busy=false, captureMotion=false, motions=[], audioCtx=null, soundOn=true, unlocked=false;
 function paintSound(){
-  const b=$('#soundBtn');b.textContent=soundOn?'🔊 Звук':'🔇 Звук';b.setAttribute('aria-pressed',String(soundOn));
+  const b=$('#soundBtn');b.textContent=translate(soundOn ? 'common:soundOn' : 'common:soundOff');b.setAttribute('aria-pressed',String(soundOn));
 }
 function initSound(){
   paintSound();
@@ -411,7 +420,8 @@ async function perform(fn,isRoll=false){
   }catch(err){
     console.error(err);
     if(!committed&&engine.state){
-      engine.state.message='Не удалось выполнить действие. Попробуйте ещё раз.';
+      engine.state.message=gameText('actionError');
+      delete engine.state.messageEvent;
       session.save();
     }
   }

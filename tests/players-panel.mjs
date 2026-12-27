@@ -60,7 +60,7 @@ Object.assign(engine.state.players[2], { jail: true, dead: true, cash: 0 });
 render();
 
 assert.equal(get('#playersCount').textContent, '5 из 6');
-assert.equal(anna.querySelector('small').textContent, '2 объектов');
+assert.equal(anna.querySelector('small').textContent, '2 объекта');
 assert.equal(boris.querySelector('small').textContent, 'Миграция · 🎫');
 assert.equal(vera.querySelector('small').textContent, 'Банкрот');
 assert.ok(vera.classList.contains('dead'));

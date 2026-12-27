@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatMoney } from '../i18n/format.mts';
+import { themeText } from '../i18n/presentation.mts';
 import { DialogHeader } from './DialogHeader.tsx';
 import { PlayerToken, playerTokens } from './PlayerToken.tsx';
 
@@ -7,7 +10,7 @@ type SetupPlayer = Readonly<{ name: string; token: number; bot: boolean }>;
 
 export type SetupDialogProps = Readonly<{
   restarting: boolean;
-  themes: readonly Readonly<{ key: string; label: string }>[];
+  themes: readonly string[];
   initialTheme: string;
   onPickToken: () => void;
   onStart: (players: readonly SetupPlayer[], theme: string) => boolean;
@@ -15,17 +18,11 @@ export type SetupDialogProps = Readonly<{
 
 const playerCounts = [2, 3, 4, 5, 6];
 
-function setPlayerType(player: SetupPlayer, index: number, bot: boolean): SetupPlayer {
-  const name = /^(Игрок|Компьютер) ?\d*$/.test(player.name)
-    ? (bot ? 'Компьютер ' + index : 'Игрок ' + (index + 1))
-    : player.name;
-  return { ...player, name, bot };
-}
-
 export function SetupDialog({ restarting, themes, initialTheme, onPickToken, onStart, onClose }:
   SetupDialogProps & { onClose: () => void }) {
-  const [players, setPlayers] = useState<SetupPlayer[]>(() => playerTokens.map((_, index) => ({
-    name: index === 0 ? 'Игрок 1' : 'Компьютер ' + index,
+  const { t } = useTranslation(['dialogs', 'common', 'themes']);
+  const [players, setPlayers] = useState<(Omit<SetupPlayer, 'name'> & { name: string | null })[]>(() => playerTokens.map((_, index) => ({
+    name: null,
     token: index,
     bot: index !== 0,
   })));
@@ -39,7 +36,7 @@ export function SetupDialog({ restarting, themes, initialTheme, onPickToken, onS
     if (value !== 'cpu' && value !== 'local' && value !== 'custom') return;
     setMode(value);
     if (value !== 'custom') {
-      setPlayers(current => current.map((player, index) => setPlayerType(player, index, value === 'cpu' && index !== 0)));
+      setPlayers(current => current.map((player, index) => ({ ...player, bot: value === 'cpu' && index !== 0 })));
     }
   }
 
@@ -49,7 +46,7 @@ export function SetupDialog({ restarting, themes, initialTheme, onPickToken, onS
 
   function changeType(index: number, bot: boolean) {
     setMode('custom');
-    setPlayers(current => current.map((player, i) => i === index ? setPlayerType(player, i, bot) : player));
+    setPlayers(current => current.map((player, i) => i === index ? { ...player, bot } : player));
   }
 
   function pickToken(index: number, token: number) {
@@ -64,79 +61,86 @@ export function SetupDialog({ restarting, themes, initialTheme, onPickToken, onS
     onPickToken();
   }
 
+  function defaultName(player: { bot: boolean }, index: number, blank = false) {
+    return t(player.bot ? 'setup.bot' : 'setup.player', { number: index + (blank || !player.bot ? 1 : 0) });
+  }
+
   function start() {
     const roster = players.slice(0, count).map((player, index) => ({
       ...player,
-      name: player.name.trim() || (player.bot ? 'Компьютер ' : 'Игрок ') + (index + 1),
+      name: player.name === null ? defaultName(player, index) : player.name.trim() || defaultName(player, index, true),
     }));
     if (roster.length < 2 || roster.length > 6 || roster.every(player => player.bot)) {
-      setError('Выберите 2–6 игроков, хотя бы один из которых — человек.');
+      setError('setup.invalidRoster');
       return;
     }
     setError('');
     setStarting(true);
     if (!onStart(roster, theme)) {
       setStarting(false);
-      setError('Не удалось начать игру. Попробуйте ещё раз.');
+      setError('setup.startFailed');
     }
   }
 
   return <>
-    <DialogHeader eyebrow="НОВАЯ ПАРТИЯ" title="Кто будет владеть Кипром?" onClose={restarting ? onClose : undefined} />
-    <p>Выберите соперников и фигурки. Можно играть одному, с друзьями или смешивать людей и компьютеров.</p>
+    <DialogHeader eyebrow={t('setup.newParty')} title={t('setup.title')} onClose={restarting ? onClose : undefined} />
+    <p>{t('setup.intro')}</p>
     <div className="setupcontrols">
       <div>
-        <label htmlFor="mode">Режим</label>
+        <label htmlFor="mode">{t('setup.mode')}</label>
         <select id="mode" value={mode} onChange={event => changeMode(event.currentTarget.value)}>
-          <option value="cpu">Против компьютера</option>
-          <option value="local">Все за одним экраном</option>
-          <option value="custom">Смешанный</option>
+          <option value="cpu">{t('setup.cpu')}</option>
+          <option value="local">{t('setup.local')}</option>
+          <option value="custom">{t('setup.custom')}</option>
         </select>
       </div>
       <div>
-        <label htmlFor="count">Игроков</label>
+        <label htmlFor="count">{t('setup.count')}</label>
         <select id="count" value={count} onChange={event => setCount(Number(event.currentTarget.value))}>
           {playerCounts.map(number => <option key={number}>{number}</option>)}
         </select>
       </div>
     </div>
-    <label htmlFor="setupTheme">Тема игрового поля</label>
+    <label htmlFor="setupTheme">{t('common:theme')}</label>
     <select id="setupTheme" value={theme} onChange={event => setTheme(event.currentTarget.value)}>
-      {themes.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+      {themes.map(key => <option key={key} value={key}>{themeText(key, 'label')}</option>)}
     </select>
     <div id="names">
       {players.slice(0, count).map((player, index) => <div key={index} className="setup-player">
         <div className="setuprow">
           <PlayerToken index={player.token} size="big" />
           <div className="setup-name">
-            <label htmlFor={'setupName' + index}>Игрок {index + 1}</label>
-            <input id={'setupName' + index} maxLength={24} data-name={index} aria-label={'Имя игрока ' + (index + 1)}
-              value={player.name} onChange={event => changeName(index, event.currentTarget.value)} />
+            <label htmlFor={'setupName' + index}>{t('setup.player', { number: index + 1 })}</label>
+            <input id={'setupName' + index} maxLength={24} data-name={index} aria-label={t('setup.name', { number: index + 1 })}
+              value={player.name ?? defaultName(player, index)} onChange={event => changeName(index, event.currentTarget.value)} />
           </div>
           <div className="setup-type">
-            <label htmlFor={'setupType' + index}>Тип</label>
+            <label htmlFor={'setupType' + index}>{t('setup.type')}</label>
             <select id={'setupType' + index} data-type={index} value={player.bot ? 'bot' : 'human'}
               onChange={event => changeType(index, event.currentTarget.value === 'bot')}>
-              <option value="human">Человек</option>
-              <option value="bot">Компьютер</option>
+              <option value="human">{t('setup.human')}</option>
+              <option value="bot">{t('setup.computer')}</option>
             </select>
           </div>
         </div>
-        <div className="token-picker" role="group" aria-label={'Фигурка игрока ' + (index + 1)}>
-          {playerTokens.map(({ name }, token) => <button key={token} type="button"
+        <div className="token-picker" role="group" aria-label={t('setup.figure', { number: index + 1 })}>
+          {playerTokens.map(({ key }, token) => {
+            const name = t('common:tokens.' + key);
+            return <button key={token} type="button"
             className={player.token === token ? 'pick selected' : 'pick'}
             data-player={index} data-figure={token} title={name} aria-label={name}
             aria-pressed={player.token === token} onClick={() => pickToken(index, token)}>
             <PlayerToken index={token} /><span>{name}</span>
-          </button>)}
+            </button>;
+          })}
         </div>
       </div>)}
     </div>
-    <p className="subtle">Нажмите на фигурку, чтобы выбрать её. Занятые фигурки меняются местами.</p>
-    <div id="setupError" role="alert" aria-live="polite">{error}</div>
-    {restarting && <p className="notice restart-note">Новая партия заменит текущую сохранённую игру. Чтобы продолжить старую партию, закройте это окно.</p>}
+    <p className="subtle">{t('setup.chooseFigure')}</p>
+    <div id="setupError" role="alert" aria-live="polite">{error && t(error)}</div>
+    {restarting && <p className="notice restart-note">{t('setup.restartWarning')}</p>}
     <button type="button" id="startGame" className="wide" disabled={starting} onClick={start}>
-      {starting ? 'Начинаем игру…' : 'Начать игру · €1 600 каждому'}
+      {starting ? t('setup.starting') : t('setup.start', { amount: formatMoney(1600) })}
     </button>
   </>;
 }

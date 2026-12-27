@@ -25,6 +25,12 @@ dialog.addEventListener('close', () => {
   session.syncBot();
 });
 
+onLanguageChange(() => {
+  for (const option of $('#themeSelect').options) option.textContent = themeText(option.value, 'label');
+  paintSound();
+  if (!busy) render();
+});
+
 initSound();
 session.refresh();
 if (!engine.state) setup();

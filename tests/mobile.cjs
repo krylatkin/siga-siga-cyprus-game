@@ -10,7 +10,8 @@ const mock=(id)=>({id,dataset:{},style:{setProperty(k,v){this[k]=v}},attributes:
 const get=id=>{if(!elements.has(id))elements.set(id,mock(id));return elements.get(id)};
 const tabs=['players','owned','log'].map(key=>{const el=mock(key);el.dataset.mobileTab=key;el.setAttribute('aria-controls',key+'Panel');return el});
 const mq={matches:true,addEventListener(name,fn){listeners.media=fn}};
-const sandbox={console,Math,Date,matchMedia:()=>mq,tileCenter:j=>j===10?[92,92]:[8,92],engine:{state:{}},P:()=>({pos:0}),document:{getElementById:get,querySelector:()=>({offsetHeight:20}),querySelectorAll:()=>tabs,documentElement:get('root'),body:get('body'),addEventListener(){},fullscreenEnabled:false},window:{innerHeight:568,scrollY:0,getComputedStyle:()=>({position:'fixed'}),addEventListener(){}}};
+const gameText = require('../src/i18n/locales/ru/game.json');
+const sandbox={console,Math,Date,onLanguageChange(){},translate:key=>gameText[key.split(':')[1]],matchMedia:()=>mq,tileCenter:j=>j===10?[92,92]:[8,92],engine:{state:{}},P:()=>({pos:0}),document:{getElementById:get,querySelector:()=>({offsetHeight:20}),querySelectorAll:()=>tabs,documentElement:get('root'),body:get('body'),addEventListener(){},fullscreenEnabled:false},window:{innerHeight:568,scrollY:0,getComputedStyle:()=>({position:'fixed'}),addEventListener(){}}};
 vm.createContext(sandbox);vm.runInContext(fs.readFileSync('src/mobile.js','utf8'),sandbox);
 const v=get('boardViewport'),b=get('board'), root=get('root');
 assert.equal(b.style['--board-width'],'100%');assert.equal(v.dataset.zoom,'1');assert.equal(root.style['--dock-height'],'175px');assert.equal(root.style['--fit-board'],'256px');
