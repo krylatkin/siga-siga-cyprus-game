@@ -57,7 +57,7 @@ async function evaluateModule(context) {
 }
 
 // A reload shares only the supplied storage. Simulations skip startup and rendering.
-async function loadAdapter({ storage = new Map(), math = Math, start = true, reducedMotion = false, languages, storageBlocked = false } = {}) {
+async function loadAdapter({ storage = new Map(), math = Math, start = true, reducedMotion = false, languages = ['ru-RU'], storageBlocked = false } = {}) {
   const dom = new JSDOM(html, { runScripts: 'outside-only' });
   const { window } = dom;
   const { document } = window;

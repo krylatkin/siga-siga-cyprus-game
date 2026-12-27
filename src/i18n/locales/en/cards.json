@@ -1,0 +1,136 @@
+{
+  "chance": [
+    {
+      "title": "Tech company",
+      "description": "Your Limassol startup takes off. Collect €150."
+    },
+    {
+      "title": "One document short",
+      "description": "Go to the Immigration Office."
+    },
+    {
+      "title": "A friend of a friend",
+      "description": "Keep this release card."
+    },
+    {
+      "title": "Coffee break",
+      "description": "Move forward 3 spaces."
+    },
+    {
+      "title": "Wrong turn",
+      "description": "Go back 3 spaces."
+    },
+    {
+      "title": "Last-minute flight",
+      "description": "Go to the nearest airport."
+    },
+    {
+      "title": "You bought a yacht",
+      "description": "Go to Limassol Marina."
+    },
+    {
+      "title": "Closed today",
+      "description": "Go to Free Beach."
+    },
+    {
+      "title": "Payday",
+      "description": "Go to Start and collect €200."
+    },
+    {
+      "title": "Traffic camera",
+      "description": "Pay a €50 fine."
+    },
+    {
+      "title": "The contractor finally arrived",
+      "description": "Pay €25 per villa and €100 per resort."
+    },
+    {
+      "title": "Commandaria harvest",
+      "description": "Collect €100."
+    },
+    {
+      "title": "Solar panels",
+      "description": "Collect €80."
+    },
+    {
+      "title": "Investors arrive",
+      "description": "Collect €25 from each other player."
+    },
+    {
+      "title": "Petrol prices rise",
+      "description": "Pay €40."
+    },
+    {
+      "title": "Village tour",
+      "description": "Go to Omodos."
+    }
+  ],
+  "daily": [
+    {
+      "title": "Air conditioning all summer",
+      "description": "Pay €150."
+    },
+    {
+      "title": "A cat adopted you",
+      "description": "Pay the vet €30."
+    },
+    {
+      "title": "Souvlaki for everyone",
+      "description": "Pay €40."
+    },
+    {
+      "title": "Cypriot wedding",
+      "description": "Put €100 in the envelope."
+    },
+    {
+      "title": "You let slip that you work in tech",
+      "description": "Your rent went up. Pay €100."
+    },
+    {
+      "title": "Pink Slip approved",
+      "description": "Collect €50."
+    },
+    {
+      "title": "Lemons from the neighbour",
+      "description": "Collect €10."
+    },
+    {
+      "title": "Tax refund",
+      "description": "Collect €100."
+    },
+    {
+      "title": "Your birthday",
+      "description": "Each other player gives you €20."
+    },
+    {
+      "title": "You found free parking",
+      "description": "Collect €20."
+    },
+    {
+      "title": "You filled the pool",
+      "description": "Pay €60."
+    },
+    {
+      "title": "Thirteenth salary",
+      "description": "Collect €120."
+    },
+    {
+      "title": "Cypriot renovations",
+      "description": "Pay €20 per villa and €80 per resort."
+    },
+    {
+      "title": "Halloumi sales",
+      "description": "Collect €75."
+    },
+    {
+      "title": "Tourist season",
+      "description": "Collect €20 per villa and €80 per resort."
+    },
+    {
+      "title": "Cash discount",
+      "description": "Collect €50."
+    }
+  ],
+  "newAddress": "New address",
+  "goTo": "Go to {{property}}."
+}

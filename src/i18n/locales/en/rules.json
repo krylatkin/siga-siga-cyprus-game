@@ -1,0 +1,15 @@
+{
+  "title": "How to play",
+  "intro": "Your island, your rules… almost. Buy property, collect rent and build villas.",
+  "turn": "Your turn",
+  "turnBody": "Roll two dice and follow the instructions on your space. Doubles earn another roll. Three doubles in a row send you to Immigration. Collect {{amount}} at Start.",
+  "property": "Property",
+  "propertyBody": "Buy unowned property or put it up for auction. Pay rent when you land on another player’s property. Complete a colour set to double the base rent and start building.",
+  "build": "Building and management",
+  "buildBody": "Build evenly up to four villas per property, then upgrade to a resort. In Manage, sell buildings for half price, mortgage property for 50% of its value, redeem it with a 10% fee or trade with other players.",
+  "migration": "Immigration",
+  "migrationBody": "Pay {{amount}}, use a release card or roll doubles. You must pay after three unsuccessful rolls.",
+  "victory": "Winning",
+  "victoryBody": "Short on cash? Sell buildings, mortgage properties or negotiate a sale. Declare bankruptcy if you cannot cover the debt. The last player standing wins.",
+  "setup": "This browser saves your game. Play with 2–6 players on one device, including bots. Choose tokens when starting a game."
+}

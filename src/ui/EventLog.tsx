@@ -27,7 +27,7 @@ function isLogKind(kind: string): kind is keyof typeof logLabels {
 function highlightAmounts(text: string): ReactNode {
   const parts: ReactNode[] = [];
   let end = 0;
-  for (const match of text.matchAll(/€[\d\s]+/g)) {
+  for (const match of text.matchAll(/(?:€-?\d+(?:[.,\s]\d+)*|-?\d+(?:[.,\s]\d+)*\s?€)/g)) {
     const amount = match[0].trimEnd();
     parts.push(text.slice(end, match.index), <strong key={match.index}>{amount}</strong>);
     end = match.index + amount.length;
