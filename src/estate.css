@@ -37,3 +37,7 @@
 .cash-fx .loss{color:#ffb29c}
 .cash-fx b{position:absolute;top:-10px;left:50%;opacity:0;text-align:center;width:22px;line-height:22px;border-radius:50%;background:#ffcf61;color:#804b0d}
 .victory-fx{width:7px;height:13px;border-radius:2px}
+.cash-fx{flex-wrap:wrap;justify-content:center;max-width:min(94vw,480px)}
+.cash-fx span{min-width:0;flex:1 1 92px}
+.cash-fx small{display:block;height:1.35em;overflow:hidden;color:#fff;font-size:14px;margin-top:3px}
+.cash-fx strong{display:block;white-space:pre;line-height:1.35;font-variant-numeric:tabular-nums}

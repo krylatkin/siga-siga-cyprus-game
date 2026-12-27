@@ -39,15 +39,31 @@ export function createGameEffects(doc: Document, money: (amount: number) => stri
     }
 
     const payments = state.players.map((player, index) => ({
-      name: player.name, delta: player.cash - before.cash[index],
+      index, name: player.name, balance: player.cash, delta: player.cash - before.cash[index],
     })).filter(item => item.delta).sort((a, b) => a.delta - b.delta);
     if (payments.length) {
       const receipt = layer('cash-fx');
-      for (const { name, delta } of payments) {
+      for (const { index, name, balance, delta } of payments) {
         const label = doc.createElement('span');
         label.className = delta > 0 ? 'gain' : 'loss';
         label.textContent = name + ' ' + (delta > 0 ? '+' : '−') + money(Math.abs(delta));
+        const viewport = doc.createElement('small');
+        const strip = doc.createElement('strong');
+        const amounts = [before.cash[index], balance];
+        if (delta < 0) amounts.reverse();
+        strip.textContent = amounts.map(value => money(value)).join('\n');
+        viewport.append(strip);
+        label.append(viewport);
         receipt.append(label);
+        const frames = [{ transform: 'translateY(0)' }, { transform: 'translateY(-50%)' }];
+        if (delta < 0) frames.reverse();
+        strip.style.transform = frames[1].transform;
+        play(strip, [frames[0], { ...frames[0], offset: .36 }, frames[1]], 780);
+        play(doc.querySelector('[data-player-id="' + index + '"] .money'), [
+          { transform: 'scale(1)' },
+          { transform: 'scale(1.12)', color: delta > 0 ? '#00834f' : '#bd4520' },
+          { transform: 'scale(1)' },
+        ], 820);
       }
       if (payments.length === 2 && payments[0].delta === -payments[1].delta) {
         const coin = doc.createElement('b');
