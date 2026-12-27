@@ -1,3 +1,6 @@
+import { useTranslation } from 'react-i18next';
+import { formatMoney as money } from '../i18n/format.mts';
+import { LanguagePreference } from './LanguagePreference.tsx';
 import { DialogHeader } from './DialogHeader.tsx';
 import { SetupDialog, type SetupDialogProps } from './SetupDialog.tsx';
 import {
@@ -21,24 +24,27 @@ type GameDialogsProps = Readonly<{
 }>;
 
 function RulesDialog({ onClose }: Readonly<{ onClose: () => void }>) {
+  const { t } = useTranslation('rules');
   return <>
-    <DialogHeader title="Как играть" onClose={onClose} />
-    <p>Ваш остров, ваши правила… почти. Скупайте недвижимость, собирайте аренду и стройте виллы.</p>
-    <h3>Ход</h3>
-    <p>Бросьте 2 кубика, выполните действие клетки. Дубль — дополнительный бросок; три подряд отправляют в миграцию. Старт приносит €200.</p>
-    <h3>Собственность</h3>
-    <p>Свободную недвижимость купите или выставьте на аукцион. Чужая недвижимость приносит владельцу аренду. Соберите всю цветовую группу для двойной базовой аренды и строительства.</p>
-    <h3>Строительство и управление</h3>
-    <p>Стройте равномерно до 4 вилл, затем резорт. В управлении можно продать постройки за половину цены, заложить объект за 50% стоимости, выкупить его с комиссией 10% или обменять собственность.</p>
-    <h3>Миграция</h3>
-    <p>Заплатите €50, используйте карточку освобождения или выбросьте дубль. После третьей неудачной попытки оплата обязательна.</p>
-    <h3>Победа</h3>
-    <p>Если не можете заплатить, продайте постройки, заложите объекты или договоритесь о продаже. При невозможности погасить долг объявите банкротство. Последний оставшийся игрок побеждает.</p>
-    <p className="subtle">Партия сохраняется в этом браузере. Режим: 2–6 игроков за одним устройством, включая компьютерных соперников. Выбор фигурок — при создании партии.</p>
+    <DialogHeader title={t('title')} onClose={onClose} />
+    <p>{t('intro')}</p>
+    <h3>{t('turn')}</h3>
+    <p>{t('turnBody', { amount: money(200) })}</p>
+    <h3>{t('property')}</h3>
+    <p>{t('propertyBody')}</p>
+    <h3>{t('build')}</h3>
+    <p>{t('buildBody')}</p>
+    <h3>{t('migration')}</h3>
+    <p>{t('migrationBody', { amount: money(50) })}</p>
+    <h3>{t('victory')}</h3>
+    <p>{t('victoryBody')}</p>
+    <p className="subtle">{t('setup')}</p>
+    <LanguagePreference />
   </>;
 }
 
 export function GameDialogs({ view, onClose, formatMoney }: GameDialogsProps) {
+  const { t } = useTranslation('dialogs');
   switch (view.kind) {
     case 'setup': return <SetupDialog {...view} onClose={onClose} />;
     case 'rules': return <RulesDialog onClose={onClose} />;
@@ -46,9 +52,9 @@ export function GameDialogs({ view, onClose, formatMoney }: GameDialogsProps) {
     case 'manage': return <ManageDialog {...view} onClose={onClose} formatMoney={formatMoney} />;
     case 'trade': return <TradeDialog {...view} onClose={onClose} />;
     case 'bankruptcy': return <>
-      <DialogHeader title="Объявить банкротство?" onClose={onClose} />
-      <p>Игрок выйдет из партии. Это действие нельзя отменить.</p>
-      <button type="button" id="confirmBankrupt" className="wide danger" onClick={view.onConfirm}>Объявить банкротство</button>
+      <DialogHeader title={t('bankruptcy.title')} onClose={onClose} />
+      <p>{t('bankruptcy.warning')}</p>
+      <button type="button" id="confirmBankrupt" className="wide danger" onClick={view.onConfirm}>{t('bankruptcy.confirm')}</button>
     </>;
   }
 }

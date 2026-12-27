@@ -57,7 +57,7 @@ async function evaluateModule(context) {
 }
 
 // A reload shares only the supplied storage. Simulations skip startup and rendering.
-async function loadAdapter({ storage = new Map(), math = Math, start = true, reducedMotion = false } = {}) {
+async function loadAdapter({ storage = new Map(), math = Math, start = true, reducedMotion = false, languages, storageBlocked = false } = {}) {
   const dom = new JSDOM(html, { runScripts: 'outside-only' });
   const { window } = dom;
   const { document } = window;
@@ -85,10 +85,15 @@ async function loadAdapter({ storage = new Map(), math = Math, start = true, red
     confirm() { throw new Error('Native confirm unavailable'); },
     alert() { throw new Error('Native alert unavailable'); }
   });
+  if (languages) Object.defineProperty(window.navigator, 'languages', { value: languages });
   Object.defineProperty(window, 'localStorage', {
-    value: {
-      getItem: k => storage.get(k) ?? null,
-      setItem: (k, value) => storage.set(k, value)
+    get() {
+      if (storageBlocked) throw new window.DOMException('Storage blocked', 'SecurityError');
+      return {
+        getItem: key => storage.get(key) ?? null,
+        setItem: (key, value) => storage.set(key, value),
+        removeItem: key => storage.delete(key)
+      };
     }
   });
   await evaluateModule(context);

@@ -48,4 +48,24 @@ assert.equal(rowText(rows()[0]), 'Анна получает €20.');
 assert.equal(rows()[0].querySelector('strong').textContent, '€20');
 assert.equal(rowText(rows().at(-1)), 'Запись 25');
 
+const name = '$t(common:language) {{amount}} <b>&</b>';
+game.engine.state.log.unshift({
+  text: 'Резервная запись',
+  kind: 'property',
+  event: {
+    code: 'purchased',
+    params: { player: name, property: 'Историческое название', propertyId: 1, amount: 1600 },
+    themeId: 'old-theme',
+  },
+});
+game.engine.state.log.unshift({ text: 'Неизвестный код', kind: 'event', event: { code: 'missing' } });
+game.engine.state.messageEvent = { code: 'debt', params: { player: name, missing: 1600, amount: 1700 }, themeId: 'classic' };
+game.render();
+assert.equal(rowText(rows()[0]), 'Неизвестный код');
+assert.equal(rowText(rows()[1]), name + ' покупает Историческое название за €1\u00a0600');
+assert.equal(rows()[1].querySelector('b'), null);
+assert.equal(rows()[1].querySelector('strong').textContent, '€1\u00a0600');
+assert.equal(game.get('.actiontext').textContent, name + ' не хватает €1\u00a0600 для платежа €1\u00a0700.');
+assert.equal(rows()[3], expense);
+
 console.log('PASS: React log renders v1 and current events, safe text, amounts, labels and ordered updates.');

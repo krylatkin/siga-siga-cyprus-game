@@ -11,5 +11,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["vite.config.mts", "src/engine/**/*.mts", "src/session/**/*.mts", "src/ui/**/*.tsx"]
+  "include": ["vite.config.mts", "src/engine/**/*.mts", "src/session/**/*.mts", "src/ui/**/*.tsx", "src/i18n/**/*.mts", "src/i18n/**/*.ts"]
 }

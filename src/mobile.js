@@ -24,8 +24,8 @@
     minus.disabled = scale <= 1;
     plus.disabled = scale >= 3;
     fit.setAttribute('aria-pressed', String(scale === 1));
-    fit.title = 'Показать всё поле (100%)';
-    fit.textContent = scale === 1 ? 'Всё поле' : Math.round(scale * 100) + '%';
+    fit.title = translate('game:fitBoardHint');
+    fit.textContent = scale === 1 ? translate('game:fitBoard') : Math.round(scale * 100) + '%';
   }
   function setZoom(value, point, anchor) {
     if (!mobile.matches) return;
@@ -96,7 +96,7 @@
   viewport.addEventListener('click',e=>{if(Date.now()<suppressClickUntil){e.preventDefault();e.stopImmediatePropagation();}},true);
   function paintFull() {
     const active=!!document.fullscreenElement||compact;
-    const label=active?'Выйти из полноэкранного вида':(document.fullscreenEnabled?'На весь экран':'Компактный вид');
+    const label=translate(active ? 'game:exitFullScreen' : document.fullscreenEnabled ? 'game:fullScreen' : 'game:compactView');
     full.setAttribute('aria-label',label);full.setAttribute('title',label);full.setAttribute('aria-pressed',String(active));full.textContent=active?'✕':'⛶';
   }
   function toggleCompact(){compact=!compact;document.body.classList.toggle('compact-view',compact);paintFull();}
@@ -126,5 +126,6 @@
   window.addEventListener('resize',sizeDock);
   document.body.classList.add('mobile-ready');
   window.SigaMobile={follow,onRender};
+  onLanguageChange(() => { paintZoom(); paintFull(); sizeDock(); });
   layoutChange();onRender(typeof engine!=='undefined'&&engine.state?P().pos:null);
 })();
