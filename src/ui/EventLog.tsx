@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import type { GameEvent } from '../engine/events.mts';
+import type { GameEvent, LogEntry } from '../engine/events.mts';
 import type { ReactNode } from 'react';
 
-type LogEntry = string | Readonly<{ text: string; kind: string; event?: GameEvent }>;
 
 export type EventLogProps = Readonly<{
   entries: readonly LogEntry[] | null;
