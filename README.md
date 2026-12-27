@@ -1,4 +1,4 @@
-# СИГА-СИГА
+# СИГА-СИГА 2.0
 
 Локальная браузерная игра без игрового сервера. Для разработки и сборки установи Node.js 22.12+ и выполни команды из корня проекта.
 
@@ -34,7 +34,7 @@ npm run dev
 - Ревью · [Этап 1 — сохранения v1](docs/reviews/stage-01-save-compatibility.md) · [Этап 2 — запуск интерфейса](docs/reviews/stage-02-browser-bootstrap.md) · [Этап 3 — сборка](docs/reviews/stage-03-vite-typescript.md) · [Этап 8 — панель хода](docs/reviews/stage-08-react-turn-panel.md)
 - [Архитектура](ARCHITECTURE.md) · [Журнал решений](docs/DECISIONS.md)
 - [Разработка и выпуск](DEVELOPMENT.md) · [Как вносить изменения](CONTRIBUTING.md)
-- [Карта проекта и тестов](docs/PROJECT_MAP.md) · [Инструкции для агентов](AGENTS.md)
+- [Запуск тестов](docs/TESTING.md) · [Карта проекта и тестов](docs/PROJECT_MAP.md) · [Инструкции для агентов](AGENTS.md)
 
 ## Project structure
 

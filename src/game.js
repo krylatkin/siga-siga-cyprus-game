@@ -84,8 +84,7 @@ function fresh(players, theme = engine.skin) {
 function themeOptions(){return Object.keys(themes).map(k=>'<option value="'+k+'" '+(k===engine.skin?'selected':'')+'>'+esc(themeText(k, 'label'))+'</option>').join('')}
 function switchTheme(next){if(busy||!session.dispatch({ type: 'theme', theme: next }).ok)return false;if(!session.isTest())try{localStorage.setItem('siga-skin',engine.skin)}catch{}session.refresh();return true}
 function clearDialogContent() {
-  if (dialogKind === 'settings') $('#settingsBody').replaceChildren();
-  else if (dialogKind === 'developer') developerDialogBody.replaceChildren();
+  if (dialogKind === 'developer') developerDialogBody.replaceChildren();
   else if (dialogKind !== null) renderGameDialog(null);
   dialogKind = null;
 }
@@ -478,41 +477,15 @@ function stopAutomatic() {
 
 function openControls(opener) {
   if (session.isTest() || dialog.open || !engine.state) return;
-  const switching = prepareDialog('settings', opener);
   const humans = living().filter(i => !engine.state.players[i].bot);
-  const player = automatic?.player ?? (humans.includes(actingIndex()) ? actingIndex() : humans[0]);
-  const mode = automatic?.mode ?? 'manual';
-  const option = (value, label, selected) =>
-    '<option value="' + value + '"' + (value === selected ? ' selected' : '') + '>' + esc(label) + '</option>';
-  function select(key, options, selected) {
-    return '<label>' + esc(controlsText(key)) + '<select id="pref-' + key + '">' +
-      options.map(value => option(value, controlsText(value), selected)).join('') + '</select></label>';
-  }
-  $('#settingsBody').innerHTML = '<div class="head"><h2 id="dialogTitle">' + esc(controlsText('title')) +
-    '</h2><button class="close" id="closeDialog" aria-label="' + esc(translate('common:close')) + '">×</button></div>' +
-    '<div class="play-settings">' +
-    select('animation', choices.animation, preferences.animation) +
-    select('speed', choices.speed, preferences.speed) +
-    select('sound', [...choices.sound, 'mute'], soundEffects.enabled ? preferences.sound : 'mute') +
-    (humans.length ? '<div class="auto-options">' +
-      select('auto', ['manual','simple','full'], mode) +
-      '<label id="autoPlayer">' + esc(controlsText('player')) + '<select id="pref-player">' +
-      humans.map(i => option(i, engine.state.players[i].name, player)).join('') +
-      '</select></label><p id="autoHelp" aria-live="polite"></p></div>' : '') +
-    '<p class="muted">' + esc(controlsText('help')) + '</p><button id="applyControls" class="wide">' +
-    esc(controlsText('done')) + '</button></div>';
-  $('#closeDialog').onclick = closeDialog;
-  const auto = $('#pref-auto');
-  if (auto) {
-    auto.onchange = () => {
-      $('#autoPlayer').hidden = auto.value === 'manual';
-      $('#autoHelp').textContent = controlsText(auto.value + 'Help');
-    };
-    auto.onchange();
-  }
-  for (const key of Object.keys(choices)) {
-    $('#pref-' + key).onchange = event => {
-      const value = event.target.value;
+  showGameDialog({
+    kind: 'settings',
+    choices: { ...choices, sound: [...choices.sound, 'mute'] },
+    initial: { ...preferences, sound: soundEffects.enabled ? preferences.sound : 'mute' },
+    humans: humans.map(id => ({ id, name: engine.state.players[id].name })),
+    player: automatic?.player ?? (humans.includes(actingIndex()) ? actingIndex() : humans[0]),
+    mode: automatic?.mode ?? 'manual',
+    onPreference(key, value) {
       if (value !== 'mute') preferences[key] = value;
       if (key === 'sound') {
         soundEffects.profile = preferences.sound;
@@ -525,18 +498,17 @@ function openControls(opener) {
         localStorage.setItem('siga-controls', JSON.stringify(preferences));
         if (key === 'sound') localStorage.setItem('siga-sound', soundEffects.enabled ? 'on' : 'off');
       } catch {}
-    };
-  }
-  $('#applyControls').onclick = () => {
-    automatic = auto && auto.value !== 'manual' ? { mode: auto.value, player: +$('#pref-player').value } : null;
-    const action = defaultAction();
-    if (automatic) dialogOpener = $('#stopAuto');
-    else if (action) dialogOpener = $('#' + action);
-    closeDialog();
-    if (!busy) render();
-    else paintControls();
-  };
-  showDialog(switching);
+    },
+    onApply(mode, player) {
+      automatic = mode !== 'manual' && humans.includes(player) ? { mode, player } : null;
+      const action = defaultAction();
+      if (automatic) dialogOpener = $('#stopAuto');
+      else if (action) dialogOpener = $('#' + action);
+      closeDialog();
+      if (!busy) render();
+      else paintControls();
+    },
+  }, opener);
 }
 
 function initControls() {
