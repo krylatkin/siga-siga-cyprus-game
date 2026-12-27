@@ -11,6 +11,12 @@ import { formatMoney } from './i18n/format.mts';
 import { cardText, cellName, themeText } from './i18n/presentation.mts';
 import { eventText, reasonText } from './i18n/eventText.mts';
 import { initPageLanguage } from './i18n/chrome.mts';
+import { mountClassicBoard } from './renderers/classic/board.mts';
+import { tileCenter } from './renderers/classic/geometry.mts';
+import { createAnimationRun } from './animations/timing.mts';
+import { animateDice } from './animations/dice.mts';
+import { animateClassicMotion } from './animations/movement.mts';
+import { createSoundEffects } from './audio/effects.mts';
 
 // The deferred Classic adapter consumes these exports as globals.
 globalThis.createGameEngine = createGameEngine;
@@ -21,6 +27,12 @@ globalThis.mountTurnPanel = mountTurnPanel;
 globalThis.mountGameDialogs = mountGameDialogs;
 globalThis.playerTokens = playerTokens;
 globalThis.tokenAppearance = tokenAppearance;
+globalThis.mountClassicBoard = mountClassicBoard;
+globalThis.tileCenter = tileCenter;
+globalThis.createAnimationRun = createAnimationRun;
+globalThis.animateDice = animateDice;
+globalThis.animateClassicMotion = animateClassicMotion;
+globalThis.createSoundEffects = createSoundEffects;
 
 globalThis.translate = translate;
 globalThis.russianThemes = russianThemes;

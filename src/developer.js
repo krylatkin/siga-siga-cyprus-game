@@ -13,7 +13,7 @@
   function enter(){
     if(busy||!engine.state||devSession)return;
     session.cancelBot();
-    devSession={state:engine.state,skin:engine.skin,soundOn};
+    devSession={state:engine.state,skin:engine.skin,soundOn:soundEffects.enabled};
     engine.restore(JSON.parse(JSON.stringify(engine.state)),engine.skin);
     selectedPlayer=engine.state.cur;paint();session.refresh();open();
   }
@@ -21,7 +21,7 @@
     if(busy||!devSession)return;
     const saved=devSession;devSession=null;
     engine.restore(saved.state,saved.skin);selectedPlayer=null;
-    soundOn=saved.soundOn;
+    soundEffects.enabled=saved.soundOn;
     closeDialog();paint();paintSound();session.refresh();
   }
   const closeBtn = '<button type="button" class="close" id="closeDialog" aria-label="'+esc(devText('close'))+'">×</button>';

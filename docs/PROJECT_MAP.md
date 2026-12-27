@@ -62,6 +62,11 @@
 - Загрузи `auction.json`. Введи €25, открой «Правила», выбери русский язык и закрой окно. Проверь фокус, введённую сумму и прежнее состояние партии. Сделай ставку, заверши торги и смени тему. Запись об аукционе должна сохранить имя объекта.
 - Загрузи сохранение с открытой тематической картой. Переключи язык на «Автоматически» и проверь, что карта сохранилась и применяется один раз. Для смешанного журнала сравни старые строки и новые события с подстановками после перезагрузки.
 
+### Проверка поля и эффектов Classic в Chromium
+
+- Сравни Classic и `food` на широком экране и в мобильной эмуляции 390×844. Проверь владельца, залог, фокус после осмотра, масштабирование, сопровождение фишки и возврат к обзору поля.
+- Восстанови `legacy.json` с одним источником случайности для четырёх сочетаний звука и `prefers-reduced-motion`. Сравни итог сохранения и число обращений к источнику. Во время обычного хода проверь кадры, а после включения сокращённого движения — итоговую клетку и единственную фишку.
+
 ## Где искать код и проверки
 
 Быструю проверку можно запустить из корня, например `node --experimental-strip-types tests/engine.mjs`. Полный набор команд определён в [package.json](../package.json).
@@ -77,6 +82,7 @@
 | «Хроника острова», строки v1 и объекты событий | [EventLog.tsx](../src/ui/EventLog.tsx), [mountEventLog.tsx](../src/ui/mountEventLog.tsx), [game.js](../src/game.js) · `render` | [event-log.mjs](../tests/event-log.mjs), [save-v1.mjs](../tests/save-v1.mjs) |
 | Список и счётчик игроков | [PlayersPanel.tsx](../src/ui/PlayersPanel.tsx), [mountPlayersPanel.tsx](../src/ui/mountPlayersPanel.tsx), [game.js](../src/game.js) · `render` | [players-panel.mjs](../tests/players-panel.mjs) |
 | Оформление поля и карт | [themes.js](../src/themes.js), [engine.mjs](../src/engine.mjs) · `switchTheme`, `cardData` | [themes.mjs](../tests/themes.mjs) |
+| Поле Classic, кадры броска, движение и звук | [renderers/classic](../src/renderers/classic/), [animations](../src/animations/), [audio/effects.mts](../src/audio/effects.mts) | [classic-renderer.mjs](../tests/classic-renderer.mjs), [audio.mjs](../tests/audio.mjs) |
 | Текущий ход, ввод ставки и команды панели | [TurnPanel.tsx](../src/ui/TurnPanel.tsx), [game.js](../src/game.js) | [turn-panel.mjs](../tests/turn-panel.mjs) |
 | Словари, язык устройства, русские формы и суммы | [i18n](../src/i18n/), [LanguagePreference](../src/ui/LanguagePreference.tsx) | [localization.mjs](../tests/localization.mjs), [localization-browser.mjs](../tests/localization-browser.mjs) |
 | Камера, масштаб, мобильные панели | [mobile.js](../src/mobile.js), [mobile.css](../src/mobile.css) | [mobile.cjs](../tests/mobile.cjs) |
@@ -84,7 +90,7 @@
 
 ## Что легко упустить при переносе
 
-- **Загрузка скриптов.** [index.html](../src/index.html) сначала выполняет [модуль входа](../src/engine-browser.mjs), который публикует фабрики движка и сессии и функции подключения компонентов React. Затем идут скрипты с `defer` в порядке `themes.js → game.js → bootstrap.js → mobile.js → developer.js`. Для изменённых классических файлов обновляй `?v=` в HTML. На этапе 10 обновлены версии всех пяти скриптов.
+- **Загрузка скриптов.** [index.html](../src/index.html) сначала выполняет [модуль входа](../src/engine-browser.mjs), который публикует фабрики движка и сессии, рендерер Classic, эффекты и функции подключения React. Затем идут скрипты с `defer` в порядке `themes.js → game.js → bootstrap.js → mobile.js → developer.js`. Для изменённых классических файлов обновляй `?v=` в HTML.
 - **Node VM.** [loadAdapter](../tests/helpers/browser.cjs) выполняет каждый скрипт целиком и проверяет результат React DOM в jsdom. Для перезагрузки передай прежнее хранилище через `await loadAdapter({ storage })`. В `themes` и `test-siga-v2` режим `start: false` выполняет модули, темы и адаптер и отключает отрисовку. По умолчанию вход собирается в памяти из исходников, а `npm run test:build` передаёт `--dir build` тестам запуска, восстановления v1, сессии, журнала, диалогов и панелей игроков и хода. Кнопки React проверяй через `click()`, чтобы событие дошло до делегированного обработчика. Реальное нажатие Escape и доступность кнопок проверяй в браузере.
 - **Отрисовка и боты.** `perform()` сохраняет результат команды до движения фишки. После анимации `session.refresh()` проверяет, нужен ли новый таймер, и обновляет интерфейс. Для проверки повторной отрисовки вызови только `render()` и сравни снимок, записи в хранилище и идентификатор таймера.
 - **Поле и темы.** Массив `assets` содержит 40 клеток. 22 названия в теме относятся только к участкам недвижимости. Идентификатор клетки — её индекс.
