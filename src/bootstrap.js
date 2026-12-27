@@ -1,7 +1,7 @@
 'use strict';
 
 try {
-  session.restore(engine.restore);
+  session.restore();
 } catch {}
 try {
   soundEffects.enabled = localStorage.getItem('siga-sound') !== 'off';

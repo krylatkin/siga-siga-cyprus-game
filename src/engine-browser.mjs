@@ -1,3 +1,4 @@
+import { createActionRunner } from './session/action-runner.mts';
 import { createGameEngine } from './engine.mjs';
 import { createLocalSession } from './session/local-session.mts';
 import { mountEventLog } from './ui/mountEventLog.tsx';
@@ -19,6 +20,7 @@ import { animateClassicMotion } from './animations/movement.mts';
 import { createSoundEffects } from './audio/effects.mts';
 
 // The deferred Classic adapter consumes these exports as globals.
+globalThis.createActionRunner = createActionRunner;
 globalThis.createGameEngine = createGameEngine;
 globalThis.createLocalSession = createLocalSession;
 globalThis.mountEventLog = mountEventLog;

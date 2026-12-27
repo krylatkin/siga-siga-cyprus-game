@@ -9,7 +9,7 @@ const writes = [];
 const session = createLocalSession({
   engine,
   getStorage: () => ({ getItem: () => null, setItem: (_, value) => writes.push(JSON.parse(value)) }),
-  isTest: () => false, canPlayBot: () => false, playBot() {}, render() {},
+  canPlayBot: () => false, playBot() {}, render() {},
 });
 const send = session.dispatch;
 function reject(command) {
@@ -55,4 +55,16 @@ for (const [name, corrupt] of [
   assert.equal(engine.restore(snapshot), false);
   assert.equal(engine.state, previous);
 }
-console.log('PASS: shared commands, phase guards, bot parity, saves and invalid restore.');
+const original = engine.state;
+const count = writes.length;
+assert.ok(session.enterTest());
+assert.equal(session.enterTest(), false);
+assert.notEqual(engine.state, original);
+assert.ok(send({type:'debugBalance', player:0, amount:100}).ok);
+assert.equal(engine.state.players[0].cash,100);
+assert.equal(writes.length,count);
+assert.ok(session.exitTest());
+assert.equal(engine.state,original);
+assert.equal(session.exitTest(),false);
+reject({type:'debugBalance',player:0,amount:200});
+console.log('PASS: shared commands, phase guards, bot parity, saves, invalid restore and sandbox.');

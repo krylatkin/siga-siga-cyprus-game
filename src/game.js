@@ -4,18 +4,30 @@ const $=s=>document.querySelector(s), money=formatMoney, esc=s=>String(s).replac
 const soundEffects = createSoundEffects();
 const sfx = soundEffects.play;
 let busy = false;
-let actionEffects = null;
-const engine = createGameEngine({
-  themeConfig: SIGA_THEMES,
-  onEvent(event) {
-    if (event.type === 'sound') {
-      if (actionEffects) actionEffects.sounds.push(event.kind);
-      else sfx(event.kind);
-    }
-    if (event.type === 'motion' && actionEffects && event.from !== event.to) actionEffects.motions.push(event);
+let actionFailed = false;
+const { perform, onEvent } = createActionRunner({
+  setBusy(value) {
+    busy = value;
+    if (value) {
+      actionFailed = false;
+      session.cancelBot();
+      document.body.classList.add('game-busy');
+    } else document.body.classList.remove('game-busy');
   },
+  sound: sfx,
+  start: createAnimationRun,
+  roll: run => animateDice(run, dice => paintTurnPanel(dice, true)),
+  paint: () => paintTurnPanel(),
+  move(run, motion) {
+    const player = engine.state.players[motion.player];
+    if (player) return animateClassicMotion(run, boardElement, motion, boardToken(player.token),
+      index => window.SigaMobile?.follow(index), () => sfx('step'));
+  },
+  failed(error) { console.error(error); actionFailed = true; },
+  finish: () => session.refresh(),
 });
-const {board,groups,themes,cardData,P,living,own,groupIds,complete,color,mortgage,redeem,rent,logKind,log,advance,settle,processQueue,sendJail,move,land,drawCard,applyCard,roll,buy,startAuction,auctionStep,bankrupt,stocks,buildOK,sellOK,mortgageOK,manager,manageAllowed,tradeable,actingIndex,actingBot,aiValue,reserve,botAction}=engine;
+const engine = createGameEngine({ themeConfig: SIGA_THEMES, onEvent });
+const {board, groups, themes, tradeable, logKind, cardData, P, living, own, color, mortgage, redeem, stocks, buildOK, sellOK, mortgageOK, manager, manageAllowed, actingIndex, actingBot} = engine;
 const renderEventLog=mountEventLog($('#log'));
 const renderPlayersPanel=mountPlayersPanel($('#playersPanel'));
 const renderTurnPanel=mountTurnPanel($('#turnPanel'));
@@ -27,11 +39,9 @@ const renderGameDialog = mountGameDialogs($('#dialogBody'), closeDialog, money);
 let dialogKind = null;
 let dialogOpener = null;
 let turnView=null;
-let devSession=null;
 const session=createLocalSession({
   getStorage:()=>localStorage,
   engine,
-  isTest:()=>!!devSession,
   canPlayBot:()=>!busy&&!!engine.state&&engine.state.phase!=='won'&&actingBot()&&!dialog.open,
   playBot: () => playCommand({ type: 'bot' }, engine.botWillRoll()),
   render:()=>render()
@@ -45,11 +55,12 @@ const formatEvent = (text, event) => eventText(text, event, translate, money, ev
 const tileName = index => cellName(index, engine.skin);
 function fresh(players, theme = engine.skin) {
   if (!session.dispatch({ type: 'new', players, theme }).ok) return false;
+  actionFailed = false;
   session.refresh();
   return true;
 }
 function themeOptions(){return Object.keys(themes).map(k=>'<option value="'+k+'" '+(k===engine.skin?'selected':'')+'>'+esc(themeText(k, 'label'))+'</option>').join('')}
-function switchTheme(next){if(busy||!session.dispatch({ type: 'theme', theme: next }).ok)return false;if(!devSession)try{localStorage.setItem('siga-skin',engine.skin)}catch{}session.refresh();return true}
+function switchTheme(next){if(busy||!session.dispatch({ type: 'theme', theme: next }).ok)return false;if(!session.isTest())try{localStorage.setItem('siga-skin',engine.skin)}catch{}session.refresh();return true}
 function clearDialogContent() {
   if (dialogKind === 'developer') developerDialogBody.replaceChildren();
   else if (dialogKind !== null) renderGameDialog(null);
@@ -289,7 +300,7 @@ function describeTurnPhase(state, player) {
       const bidder = state.players[turn];
       return {
         kind: 'auction',
-        bidKey: [!!devSession, state.turn, j, turn, bid, active.length].join(':'),
+        bidKey: [session.isTest(), state.turn, j, turn, bid, active.length].join(':'),
         property: tileName(j),
         bidder: bidder.name,
         balance: bidder.cash,
@@ -368,9 +379,9 @@ renderBoard(state, player);
 window.SigaMobile?.onRender(player?.pos ?? null);
 turnView = player ? {
   player: { name: player.name, token: player.token, bot: player.bot, cash: player.cash, location: tileName(player.pos) },
-  message: formatEvent(state.message, state.messageEvent),
+  message: actionFailed ? gameText('actionError') : formatEvent(state.message, state.messageEvent),
   phase: describeTurnPhase(state, player),
-  bot: state.phase !== 'won' && actingBot() ? { name: state.players[actingIndex()].name, manual: !!devSession } : null,
+  bot: state.phase !== 'won' && actingBot() ? { name: state.players[actingIndex()].name, manual: session.isTest() } : null,
 } : null;
 paintTurnPanel();
 
@@ -394,7 +405,7 @@ function initSound() {
   document.addEventListener('keydown', soundEffects.unlock);
   $('#soundBtn').onclick = () => {
     soundEffects.enabled = !soundEffects.enabled;
-    if (!devSession) {
+    if (!session.isTest()) {
       try { localStorage.setItem('siga-sound', soundEffects.enabled ? 'on' : 'off'); } catch {}
     }
     paintSound();
@@ -403,65 +414,4 @@ function initSound() {
       sfx('click');
     }
   };
-}
-
-async function perform(fn, isRoll = false) {
-  if (busy) return;
-  busy = true;
-  session.cancelBot();
-  document.body.classList.add('game-busy');
-  const effects = { sounds: [], motions: [] };
-  let animation;
-
-  try {
-    try {
-      sfx(isRoll ? 'dice' : 'click');
-      animation = createAnimationRun();
-      if (isRoll && !animation.skipped()) await animateDice(animation, dice => paintTurnPanel(dice, true));
-      else paintTurnPanel();
-    } catch (error) {
-      console.error('Could not present the action:', error);
-      animation?.skip();
-    }
-
-    actionEffects = effects;
-    try {
-      fn();
-    } catch (error) {
-      console.error(error);
-      if (engine.state) {
-        engine.state.message = gameText('actionError');
-        delete engine.state.messageEvent;
-
-      }
-      return;
-    } finally {
-      actionEffects = null;
-    }
-
-    try {
-      for (const kind of effects.sounds) sfx(kind);
-      // Keep the current action visible until movement ends, with the confirmed dice.
-      paintTurnPanel();
-      if (animation && !animation.skipped()) {
-        for (const motion of effects.motions) {
-          const player = engine.state.players[motion.player];
-          if (player) {
-            await animateClassicMotion(animation, boardElement, motion, boardToken(player.token),
-              index => window.SigaMobile?.follow(index), () => sfx('step'));
-          }
-        }
-      }
-    } catch (error) {
-      console.error('Could not present the result:', error);
-    }
-  } finally {
-    try {
-      animation?.dispose();
-    } finally {
-      busy = false;
-      document.body.classList.remove('game-busy');
-      session.refresh();
-    }
-  }
 }

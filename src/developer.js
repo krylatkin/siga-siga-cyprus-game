@@ -3,31 +3,28 @@
   'use strict';
   const devText = (key, values) => translate('developer:' + key, values);
   const btn=$('#devBtn'), badge=$('#devBadge'), badgeBtn=$('#devBadgeBtn');
-  let selectedPlayer=null;
+  let selectedPlayer=null, savedSound=false;
   function paint(){
-    btn.textContent=devSession?devText('active'):devText('open');
-    btn.setAttribute('aria-pressed',String(!!devSession));
-    badge.hidden=!devSession;
-    document.body.classList.toggle('dev-active',!!devSession);
+    btn.textContent=session.isTest()?devText('active'):devText('open');
+    btn.setAttribute('aria-pressed',String(!!session.isTest()));
+    badge.hidden=!session.isTest();
+    document.body.classList.toggle('dev-active',!!session.isTest());
   }
   function enter(){
-    if(busy||!engine.state||devSession)return;
-    session.cancelBot();
-    devSession={state:engine.state,skin:engine.skin,soundOn:soundEffects.enabled};
-    engine.restore(JSON.parse(JSON.stringify(engine.state)),engine.skin);
+    if(busy||!session.enterTest())return;
+    savedSound=soundEffects.enabled;
     selectedPlayer=engine.state.cur;paint();session.refresh();open();
   }
   function exit(){
-    if(busy||!devSession)return;
-    const saved=devSession;devSession=null;
-    engine.restore(saved.state,saved.skin);selectedPlayer=null;
-    soundEffects.enabled=saved.soundOn;
+    if(busy||!session.exitTest())return;
+    selectedPlayer=null;
+    soundEffects.enabled=savedSound;
     closeDialog();paint();paintSound();session.refresh();
   }
   const closeBtn = '<button type="button" class="close" id="closeDialog" aria-label="'+esc(devText('close'))+'">×</button>';
   function open(opener){
     if(busy||!engine.state)return;
-    if(!devSession){
+    if(!session.isTest()){
       showDeveloperDialog('<div class="head"><h2 id="dialogTitle">'+esc(devText('title'))+'</h2>'+closeBtn+'</div><p>'+esc(devText('intro'))+'</p><p class="notice">'+esc(devText('isolation'))+'</p><button id="devEnter" class="wide">'+esc(devText('enter'))+'</button>', opener);
       $('#devEnter').onclick=enter;return;
     }
@@ -51,5 +48,5 @@
   document.addEventListener('keydown',e=>{if(e.altKey&&e.shiftKey&&e.code==='KeyD'){e.preventDefault();open()}});
   paint();
   // Small entry point for automated integration tests.
-  window.SigaDeveloper={open,enter,exit,isActive:()=>!!devSession};
+  window.SigaDeveloper={open,enter,exit,isActive:()=>!!session.isTest()};
 })();
