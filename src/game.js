@@ -4,11 +4,12 @@ const $=s=>document.querySelector(s), money=formatMoney, esc=s=>String(s).replac
 const soundEffects = createSoundEffects();
 const sfx = soundEffects.play;
 const choices = {
+  graphics: ['classic', '2d'],
   animation: ['normal', 'fast', 'off'],
   speed: ['regular', 'quick', 'turbo'],
   sound: ['classic', 'soft', 'wood'],
 };
-const preferences = { animation: 'normal', speed: 'regular', sound: 'classic' };
+const preferences = { graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
 try {
   const saved = JSON.parse(localStorage.getItem('siga-controls'));
   for (const [key, values] of Object.entries(choices)) {
@@ -18,6 +19,7 @@ try {
 soundEffects.profile = preferences.sound;
 let automatic = null;
 let busy = false;
+let currentAnimation;
 let actionFailed = false;
 const { perform, onEvent } = createActionRunner({
   setBusy(value) {
@@ -29,7 +31,7 @@ const { perform, onEvent } = createActionRunner({
     } else document.body.classList.remove('game-busy');
   },
   sound: sfx,
-  start: () => createAnimationRun(Math.min(
+  start: () => currentAnimation = createAnimationRun(Math.min(
     {normal: 1, fast: .4, off: 0}[preferences.animation],
     automatedCommand() ? {regular: 1, quick: .35, turbo: 0}[preferences.speed] : 1,
   )),
@@ -41,7 +43,7 @@ const { perform, onEvent } = createActionRunner({
       index => window.SigaMobile?.follow(index), () => sfx('step'));
   },
   failed(error) { console.error(error); automatic = null; actionFailed = true; },
-  finish: () => session.refresh(),
+  finish() { currentAnimation = null; session.refresh(); },
 });
 const engine = createGameEngine({ themeConfig: SIGA_THEMES, onEvent });
 const {board, groups, themes, tradeable, logKind, cardData, P, living, own, color, mortgage, redeem, stocks, buildOK, sellOK, mortgageOK, manager, manageAllowed, actingIndex, actingBot} = engine;
@@ -49,7 +51,7 @@ const renderEventLog=mountEventLog($('#log'));
 const renderPlayersPanel=mountPlayersPanel($('#playersPanel'));
 const renderTurnPanel=mountTurnPanel($('#turnPanel'));
 const boardElement = $('#board');
-const paintBoard = mountClassicBoard(boardElement, inspect);
+const paintBoard = mountBoard(boardElement, inspect);
 const dialog = $('#dialog');
 const developerDialogBody = $('#developerDialogBody');
 const renderGameDialog = mountGameDialogs($('#dialogBody'), closeDialog, money);
@@ -181,7 +183,9 @@ function renderBoard(state, player) {
   const select = $('#themeSelect');
   select.value = themeKey;
   select.disabled = busy;
-  paintBoard({
+  const snapshot = {
+    brand: translate('common:brand'),
+    subtitle: themeText(themeKey, 'title'),
     themeKey,
     tint: theme.tint || '#ae835a',
     center: themeKey === 'classic' ? null : {
@@ -193,6 +197,7 @@ function renderBoard(state, player) {
       const asset = state?.assets[index];
       const owner = asset?.owner != null ? state.players[asset.owner] : null;
       return {
+        kind: tile.type,
         name: tileName(index),
         price: tile.p ? money(tile.p) : '',
         amount: tile.amount ? money(tile.amount) : '',
@@ -208,8 +213,32 @@ function renderBoard(state, player) {
         } : null,
       };
     }),
-  });
+  };
+  try {
+    paintBoard(snapshot, preferences.graphics);
+  } catch (error) {
+    if (preferences.graphics !== '2d') throw error;
+    console.error(error);
+    preferences.graphics = 'classic';
+    paintBoard(snapshot, 'classic');
+    alert(controlsText('graphicsError'));
+  }
+  document.body.dataset.graphics = preferences.graphics;
+  document.body.dataset.animation = preferences.animation;
+  document.querySelectorAll('.graphics button').forEach(button =>
+    button.setAttribute('aria-pressed', String(preferences.graphics === button.dataset.mode)));
 }
+
+function changeGraphics(mode) {
+  if (!choices.graphics.includes(mode) || preferences.graphics === mode) return;
+  currentAnimation?.skip();
+  preferences.graphics = mode;
+  renderBoard(engine.state, engine.state ? P() : null);
+  if (!session.isTest()) {
+    try { localStorage.setItem('siga-controls', JSON.stringify(preferences)); } catch {}
+  }
+}
+
 function inspect(index, opener) {
   if (busy) return;
   const tile = board[index];
@@ -465,6 +494,7 @@ function paintControls() {
   if (automatic) stop.textContent = controlsText('stop', { player: state.players[automatic.player].name });
   $('#keyHint').hidden = !!automatic || !defaultAction();
   $('#settingsBtn').disabled = session.isTest();
+  document.querySelectorAll('.graphics button').forEach(button => { button.disabled = session.isTest(); });
 }
 
 function stopAutomatic() {
@@ -486,6 +516,8 @@ function openControls(opener) {
     player: automatic?.player ?? (humans.includes(actingIndex()) ? actingIndex() : humans[0]),
     mode: automatic?.mode ?? 'manual',
     onPreference(key, value) {
+      if (key === 'graphics') return changeGraphics(value);
+      if (key === 'animation') document.body.dataset.animation = value;
       if (value !== 'mute') preferences[key] = value;
       if (key === 'sound') {
         soundEffects.profile = preferences.sound;
@@ -512,6 +544,9 @@ function openControls(opener) {
 }
 
 function initControls() {
+  document.querySelectorAll('.graphics button').forEach(button => {
+    button.onclick = () => { if (!session.isTest()) changeGraphics(button.dataset.mode); };
+  });
   $('#settingsBtn').onclick = event => openControls(event.currentTarget);
   $('#stopAuto').onclick = stopAutomatic;
   document.addEventListener('keydown', event => {

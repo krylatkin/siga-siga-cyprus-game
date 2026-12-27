@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { loadAdapter } from './helpers/browser.cjs';
+
+const key = 'siga-siga-game-v1';
+const fixture = name => readFileSync(new URL('./fixtures/v1/' + name + '.json', import.meta.url), 'utf8');
+const storage = new Map([[key, fixture('auction')]]);
+const { get, engine, changeControl } = await loadAdapter({ storage });
+const snapshot = JSON.stringify(engine.state);
+const bid = get('#bidVal');
+bid.value = '25';
+get('[data-mode="2d"]').click();
+assert.equal(get('#board').dataset.graphics, '2d');
+assert.equal(get('#board').querySelectorAll('.lot').length, 40);
+assert.equal(get('[data-cell="4"] strong').textContent, 'WAGMI Coffee');
+assert.ok(get('.harbour svg'));
+assert.equal(get('#bidVal'), bid);
+assert.equal(bid.value, '25');
+assert.equal(JSON.stringify(engine.state), snapshot);
+assert.equal(storage.get(key), fixture('auction'));
+get('#settingsBtn').click();
+await changeControl('#pref-graphics', 'classic');
+get('#applyControls').click();
+assert.equal(get('.harbour'), null);
+assert.equal(get('#bidVal').value, '25');
+assert.equal(get('#board').dataset.skin, 'food');
+get('[data-mode="2d"]').click();
+storage.set(key, fixture('card'));
+const card = await loadAdapter({ storage });
+assert.equal(card.get('#board').dataset.graphics, '2d');
+const draw = card.engine.state.draw;
+card.get('[data-mode="classic"]').click();
+assert.equal(card.engine.state.draw, draw);
+assert.equal(storage.get(key), fixture('card'));
+card.get('#card').click();
+assert.equal(card.engine.state.players[0].cash, 1650);
+
+for (const during of ['dice', 'movement']) {
+  const saved = new Map([[key, fixture('legacy')], ['siga-controls', '{"graphics":"2d"}']]);
+  let writes = 0;
+  saved.set = (k, v) => {
+    if (k === key) writes++;
+    return Map.prototype.set.call(saved, k, v);
+  };
+  const game = await loadAdapter({ storage: saved });
+  const action = game.perform(() => game.engine.roll([1, 3]), during === 'dice');
+  assert.equal(game.timers.size, 1);
+  game.get('[data-mode="classic"]').click();
+  await action;
+  assert.equal(writes, 1);
+  assert.equal(game.engine.P().cash, 1585);
+  assert.equal(game.get('.moving-token, .harbour, .trail, .landing'), null);
+  assert.equal(game.timers.size, 0);
+}
+
+{
+  const state = JSON.parse(fixture('legacy'));
+  state.players[state.cur].pos = 38;
+  const game = await loadAdapter({ storage: new Map([[key, JSON.stringify(state)]]) });
+  const action = game.perform(() => game.engine.move(2));
+  game.get('[data-mode="2d"]').click();
+  await action;
+  assert.equal(game.engine.P().cash, state.players[state.cur].cash + 200);
+  assert.equal(game.get('#board').querySelectorAll('[data-cell="0"] [data-token="1"]').length, 1);
+}
+console.log('PASS: 2D and Classic switching, bid draft, saved card and single payment during animation.');

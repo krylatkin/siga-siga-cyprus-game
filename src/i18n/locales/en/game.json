@@ -1,5 +1,6 @@
 {
   "controls": {
+    "graphics": "Graphics", "graphicsError": "2D board unavailable. Classic is active.",
     "open": "⚙ Settings",
     "title": "Speed and controls",
     "keys": "Space / Enter",
