@@ -5,7 +5,7 @@ const { dev, storage, get } = t;
 get('#mode').value = 'local';
 get('#mode').onchange();
 get('#startGame').onclick();
-t.engine.debugBalance(0,1234);t.render();
+await t.perform(()=>t.engine.debugBalance(0,1234));
 const normal=storage.get('siga-siga-game-v1');assert(normal);
 dev.enter();assert(dev.isActive());t.engine.debugBalance(0,5);t.engine.debugScenario('auction');t.switchTheme('food');t.render();assert.equal(storage.get('siga-siga-game-v1'),normal);assert.equal(storage.get('siga-skin'),undefined);assert.equal(t.engine.skin,'food');
 dev.exit();assert(!dev.isActive());assert.equal(t.engine.state.players[0].cash,1234);assert.equal(t.engine.state.phase,'roll');assert.equal(t.engine.skin,'classic');assert.equal(storage.get('siga-siga-game-v1'),normal);
