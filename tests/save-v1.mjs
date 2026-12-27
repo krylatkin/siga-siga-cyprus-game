@@ -227,7 +227,10 @@ for (const pause of [null, 'button', 'close']) {
   check(raised, 'auction', 0, [1600, 1600]);
   const { auction, log } = raised.snapshot();
   assert.deepEqual(auction, { ...state.auction, bid: 15, leader: 1, turn: 0 });
-  assert.deepEqual(log, [{ text: 'Борис предлагает €15', kind: 'auction' }, ...state.log]);
+  assert.deepEqual(log, [{
+    text: 'Борис предлагает €15', kind: 'auction',
+    event: { code: 'bid', params: { playerId: 1, player: 'Борис', amount: 15 }, themeId: state.skin },
+  }, ...state.log]);
   clickPass(raised);
   const sold = await raised.reload();
   check(sold, 'end', 0, [1600, 1585]);
