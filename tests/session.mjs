@@ -62,7 +62,7 @@ function pendingBot({ timers }) {
   assert.equal(engine.state.auction.bid, 15);
   assert.equal(engine.state.auction.turn, 0);
   assert.equal(engine.state.log.filter(entry => entry.text === 'Борис предлагает €15').length, 1);
-  get('#pass').onclick();
+  get('#pass').click();
   assert.deepEqual(writes, [key, key], 'One auction settlement must cause one write');
   const reopened = await loadAdapter({ storage });
   assert.equal(reopened.engine.state.players[1].cash, 1585);

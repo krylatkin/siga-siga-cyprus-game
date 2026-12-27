@@ -1,5 +1,6 @@
 /* Viewport UI is separate from game state and the theme presentation. */
 .board-tools,.mobile-tabs{display:none}
+.turn-dock{display:contents}
 .board{min-width:0}
 .boardscroll{min-width:0}
 @media(max-width:950px){
@@ -48,6 +49,7 @@
   .boardscroll:not([data-zoom="1"]) .tile .owner{font-size:9px}
   .boardscroll:not([data-zoom="1"]) .board .token.tiny{width:24px;height:24px}
   .sidebar{display:flex;flex-direction:column;gap:8px}
+  .turn-dock{display:grid;gap:8px;min-width:0}
   .mobile-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:#e8dfcf;border-radius:10px}
   .mobile-tabs button{font-size:14px;padding:9px 5px;background:transparent;color:var(--ink);white-space:nowrap}
   .mobile-tabs button[aria-pressed="true"]{background:#fffaf0;box-shadow:0 1px 5px #48352518;color:#086f72}
@@ -77,8 +79,9 @@
   .logpanel #log{max-height:360px}
   dialog{max-height:calc(100dvh - 16px);padding:16px;width:min(550px,calc(100% - 16px))}
   dialog input,dialog select{font-size:16px!important}
-  /* The active action stays within reach; resize observation reserves its real height. */
-  .mobile-ready .turn{position:fixed;z-index:25;left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));bottom:max(5px,env(safe-area-inset-bottom));max-height:46vh;max-height:46dvh;overflow:auto;box-shadow:0 -4px 24px #243a4030;overscroll-behavior:contain}
+  /* The dock keeps the tabs in reach even when the action scrolls internally. */
+  .mobile-ready .turn-dock{position:fixed;z-index:25;left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));bottom:max(5px,env(safe-area-inset-bottom))}
+  .mobile-ready .turn{max-height:46vh;max-height:46dvh;overflow:auto;box-shadow:0 -4px 24px #243a4030;overscroll-behavior:contain}
   .mobile-ready main{padding-bottom:calc(var(--dock-height,145px) + 18px + env(safe-area-inset-bottom))}
   .mobile-ready #action .actions{position:sticky;bottom:0;padding:3px 0 1px;background:var(--paper)}
   body.compact-view header{display:none}
@@ -96,7 +99,8 @@
   .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:12px}
   .boardarea{max-width:min(100%,calc(100dvh - 60px));justify-self:center}
   .sidebar{min-width:0}
-  .mobile-ready .turn{position:relative;top:auto;left:auto;right:auto;bottom:auto;max-height:none;overflow:visible}
+  .mobile-ready .turn-dock{position:static}
+  .mobile-ready .turn{max-height:none;overflow:visible}
   .mobile-ready main{padding-bottom:10px}
   .mobile-ready #action .actions{position:static}
   .theme-control select{max-width:100%;font-size:11px}

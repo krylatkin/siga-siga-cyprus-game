@@ -27,7 +27,6 @@ async function load(storage) {
     assert.ok(button, 'Missing button on first render: ' + id);
     assert.equal(button.tagName, 'BUTTON');
     assert.equal(button.disabled, false);
-    assert.equal(typeof button.onclick, 'function', 'Missing handler on first render: ' + id);
   }
   const timerCount = engine.actingBot() ? 1 : 0;
   assert.equal(timers.size, timerCount, 'Unexpected timer count at startup');
@@ -56,8 +55,7 @@ function clickPass(game) {
   const button = panel.querySelector('#pass');
   assert.ok(button, 'Missing Pass button');
   assert.equal(button.disabled, false);
-  assert.equal(typeof button.onclick, 'function', 'Missing Pass button handler');
-  button.onclick();
+  button.click();
   assert.equal(game.engine.state.phase, 'end');
 }
 
@@ -83,7 +81,7 @@ function check(game, phase, actor, balances) {
   const { engine, get, timers } = await loadAdapter({ storage, start: false });
   assert.equal(engine.state, null);
   assert.equal(get('#newBtn').onclick, null);
-  assert.equal(get('#action').innerHTML, '');
+  assert.equal(get('#turnPanel').innerHTML, '');
   assert.equal(timers.size, 0);
 }
 
@@ -131,13 +129,15 @@ function check(game, phase, actor, balances) {
   const before = game.snapshot();
   assert.equal(before.after, 'finish');
   assert.deepEqual(before.queue.map(d => [d.from, d.to, d.amount]), [[2, 0, 25], [3, 0, 25]]);
-  game.get('#debtManage').onclick();
+  game.get('#debtManage').click();
+  assert.ok(game.get('#dialog').open);
   game.manageAction('mortgage', 1);
   const second = await game.reload();
   check(second, 'debt', 3, [1650, 1575, 10, 0]);
   assert.deepEqual(second.snapshot().queue, before.queue.slice(1));
   assert.equal(second.snapshot().after, 'finish');
-  second.get('#debtManage').onclick();
+  second.get('#debtManage').click();
+  assert.ok(second.get('#dialog').open);
   second.manageAction('mortgage', 2);
   const done = await second.reload();
   check(done, 'end', 0, [1675, 1575, 10, 15]);
@@ -153,7 +153,7 @@ function check(game, phase, actor, balances) {
   const { draw, decks } = game.snapshot();
   assert.deepEqual(draw, { deck: 'daily', idx: 5 });
   assert.match(game.get('#action').innerHTML, /Pink Slip одобрен/);
-  await game.get('#card').onclick();
+  game.get('#card').click();
   const done = await game.reload();
   check(done, 'end', 0, [1650, 1600]);
   assert.equal(done.snapshot().draw, null);

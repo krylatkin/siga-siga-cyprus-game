@@ -18,6 +18,6 @@ export function tokenAppearance(index: number) {
   };
 }
 
-export function PlayerToken({ index }: Readonly<{ index: number }>) {
-  return <span className="token" data-token={index} {...tokenAppearance(index)} />;
+export function PlayerToken({ index, size }: Readonly<{ index: number; size?: 'big' }>) {
+  return <span className={size ? `token ${size}` : 'token'} data-token={index} {...tokenAppearance(index)} />;
 }

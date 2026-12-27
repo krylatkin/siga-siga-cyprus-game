@@ -5,7 +5,8 @@
   const viewport = document.getElementById('boardViewport');
   const boardEl = document.getElementById('board');
   const sidebar = document.getElementById('gameSidebar');
-  const dock = document.getElementById('turnPanel');
+  const dock = document.getElementById('turnDock');
+  const boardFoot = document.querySelector('.boardfoot');
   const minus = document.getElementById('zoomOut');
   const plus = document.getElementById('zoomIn');
   const fit = document.getElementById('zoomReset');
@@ -55,16 +56,24 @@
     locate.disabled = index === null;
     if (changed) follow(index);
   }
-  function setTab(key) {
-    if (!tabs.some(b => b.dataset.mobileTab === key)) return;
+  function setTab(key, reveal = false) {
+    const selected = tabs.find(b => b.dataset.mobileTab === key);
+    if (!selected) return;
     sidebar.dataset.tab = key;
     tabs.forEach(b => b.setAttribute('aria-pressed',String(b.dataset.mobileTab === key)));
+    if (reveal && window.getComputedStyle(dock).position === 'fixed') {
+      const panel = document.getElementById(selected.getAttribute('aria-controls'));
+      const heading = panel.querySelector('.panelhead');
+      if (heading.getBoundingClientRect().bottom > dock.getBoundingClientRect().top) {
+        panel.scrollIntoView({ block: 'start' });
+      }
+    }
   }
   minus.onclick = () => setZoom(scale-.5);
   plus.onclick = () => setZoom(scale+.5);
   fit.onclick = () => setZoom(1);
   locate.onclick = () => {if (current === null) return; if (scale < 2) setZoom(2); follow(current,true);};
-  tabs.forEach(b => b.onclick = () => setTab(b.dataset.mobileTab));
+  tabs.forEach(b => b.onclick = () => setTab(b.dataset.mobileTab, true));
   setTab('players');
   const distance = (a,b) => Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
   function midpoint(a,b) {const r=bounds();return {x:(a.clientX+b.clientX)/2-r.left,y:(a.clientY+b.clientY)/2-r.top};}
@@ -100,11 +109,11 @@
   document.addEventListener('fullscreenchange',paintFull);
   function sizeDock(){
     const root=document.documentElement;
-    const h=dock.getBoundingClientRect().height;
-    root.style.setProperty('--dock-height',h+'px');
-    // Keep the overview above the normal action dock on short portrait screens.
-    const top=bounds().top+window.scrollY;
-    const available=Math.max(220,window.innerHeight-top-Math.min(h,180)-12);
+    const { height, top: dockTop } = dock.getBoundingClientRect();
+    root.style.setProperty('--dock-height', height + 'px');
+    // Fit the portrait overview above the whole dock, including the tab bar.
+    const boardTop = bounds().top + window.scrollY;
+    const available = Math.max(220, dockTop - boardTop - boardFoot.offsetHeight - 12);
     root.style.setProperty('--fit-board',available+'px');
   }
   function layoutChange(){
