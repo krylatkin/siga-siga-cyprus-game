@@ -1,7 +1,8 @@
 import { minimumBid } from './engine/commands.mts';
 /* Game engine: no DOM, storage, timers, audio or rendering. Each instance has its own state, board and random source. */
 import { classicContent, tradeErrors } from './engine/content.mts';
-import { cardLogKind, fallbackReason, fallbackText } from './engine/events.mts';
+import { createInitialState, canResume } from './engine/state.mts';
+import { describeEvent, cardLogKind, fallbackReason, fallbackText } from './engine/events.mts';
 import { createRandomActions } from './engine/random.mts';
 
 export function createGameEngine({
@@ -153,37 +154,10 @@ export function createGameEngine({
     return true;
   }
   function fresh(names) {
-    const welcome = describe('welcome', { amount: 1600 });
-    S = {
-      version: 1,
-      skin,
-      players: names.map((entry, i) => ({
-        name: typeof entry === 'string' ? entry : entry.name,
-        token: typeof entry === 'string' ? i : entry.token,
-        bot: typeof entry === 'string' ? false : entry.bot,
-        cash: 1600,
-        pos: 0,
-        jail: false,
-        wait: 0,
-        free: 0,
-        dead: false,
-      })),
-      assets: board.map(() => ({ owner: null, level: 0, mortgage: false })),
-      cur: 0,
-      phase: 'roll',
-      dice: [0, 0],
-      double: 0,
-      round: 1,
-      turn: 1,
-      log: [{ text: fallbackText(welcome, n => money(n).replaceAll('\u00a0', ' ')), kind: 'income', event: welcome }],
-      decks: { chance: shuffle(cards.chance.map((_, i) => i)), daily: shuffle(cards.daily.map((_, i) => i)) },
-      queue: [],
-      after: null,
-      bonus: false,
-      auction: null,
-      draw: null,
-    };
-    promptTurn('start');
+    S = createInitialState(names, skin, board, {
+      chance: shuffle(cards.chance.map((_, i) => i)),
+      daily: shuffle(cards.daily.map((_, i) => i)),
+    }, money);
     return S;
   }
   const P = () => S.players[S.cur],
@@ -220,7 +194,7 @@ export function createGameEngine({
     return 'move';
   }
   function describe(code, params = {}) {
-    return { code, params, themeId: skin };
+    return describeEvent(skin, code, params);
   }
   function actor(playerId = S.cur) {
     return { playerId, player: S.players[playerId].name };
@@ -841,16 +815,7 @@ export function createGameEngine({
   }
 
   function restore(state, themeKey = 'classic') {
-    if (
-      state !== null &&
-      (!state ||
-        state.version !== 1 ||
-        !Array.isArray(state.players) ||
-        state.players.length < 2 ||
-        !Array.isArray(state.assets) ||
-        state.assets.length !== 40)
-    )
-      return false;
+    if (state !== null && !canResume(state, cards)) return false;
     S = state;
     applyTheme(S?.skin || themeKey);
     return true;

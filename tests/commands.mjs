@@ -42,4 +42,17 @@ reject({type:'manage',action:'mortgage',index:99});
 assert.equal(send({type:'manage',action:'mortgage',index:1}).resolved,true);
 reject({type:'manage',action:'mortgage',index:1});
 assert.equal(writes.at(-1).queue[0].from,3);
-console.log('PASS: shared commands, phase guards, bot parity and one save per accepted action.');
+
+for (const [name, corrupt] of [
+  ['auction', s => { s.auction.turn = 999; }],
+  ['card', s => { s.draw = null; }],
+  ['debt', s => { s.queue = []; }],
+  ['legacy', s => { s.players[0].pos = -1; }],
+]) {
+  const previous = engine.state;
+  const snapshot = fixture(name);
+  corrupt(snapshot);
+  assert.equal(engine.restore(snapshot), false);
+  assert.equal(engine.state, previous);
+}
+console.log('PASS: shared commands, phase guards, bot parity, saves and invalid restore.');

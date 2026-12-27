@@ -1,3 +1,4 @@
+import type { GameState } from '../engine/state.mts';
 const key = 'siga-siga-game-v1';
 type GameStorage = {
   getItem(key: string): string | null;
@@ -16,7 +17,7 @@ export function createGameStorage(getStorage: () => GameStorage) {
         return null;
       }
     },
-    save(snapshot: object) {
+    save(snapshot: GameState) {
       try {
         getStorage().setItem(key, JSON.stringify(snapshot));
         return true;

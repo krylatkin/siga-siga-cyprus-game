@@ -1,4 +1,4 @@
-export type Participant = string | { name: string; token: number; bot: boolean };
+import type { GameState, Participant } from './state.mts';
 export type Management = 'build' | 'sell' | 'liquidate' | 'mortgage' | 'redeem';
 export type Trade = { partner: number; offer: number; receive: number; giveCash: number; takeCash: number };
 export type Command =
@@ -18,7 +18,7 @@ export type CommandResult =
   | { ok: false; error: 'invalid' | 'declined' | 'invalidBid' };
 
 type Engine = {
-  state: { phase: string; auction: { bid: number; turn: number } | null; players: { cash: number }[] } | null;
+  state: GameState | null;
   fresh(players: readonly Participant[]): void;
   applyTheme(theme: string): void;
   switchTheme(theme: string): boolean;
@@ -81,7 +81,7 @@ export function executeCommand(game: Engine, command: Command, sandbox = false):
         command.amount < minimumBid(a.bid) || command.amount > state.players[a.turn].cash)) {
         return { ok: false, error: 'invalidBid' };
       }
-      game.auctionStep(command.type === 'pass' ? 0 : command.amount);
+      game.auctionStep(command.type === 'bid' ? command.amount : 0);
       break;
     }
     case 'roll': if (game.roll() === false) return invalid; break;

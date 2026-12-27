@@ -88,3 +88,17 @@ export const reasonTemplates = {
 export function fallbackReason(code: keyof typeof reasonTemplates, property?: string) {
   return reasonTemplates[code].replace('{{property}}', () => property ?? '');
 }
+
+export type LogEntry = string | Readonly<{ text: string; kind: string; event?: GameEvent }>;
+export type MotionEvent = Readonly<{
+  type: 'motion';
+  player: number;
+  from: number;
+  to: number;
+  distance: number | null;
+}>;
+export type EngineEffect = MotionEvent | Readonly<{ type: 'sound'; kind: string }>;
+
+export function describeEvent(themeId: string, code: GameEvent['code'], params: GameEvent['params'] = {}): GameEvent {
+  return { code, params, themeId };
+}

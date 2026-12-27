@@ -1,8 +1,9 @@
+import type { MotionEvent } from '../engine/events.mts';
 import { classicCellCount, tileCenter } from '../renderers/classic/geometry.mts';
 import { createClassicToken, type ClassicToken } from '../renderers/classic/token.mts';
 import type { AnimationRun } from './timing.mts';
 
-type Motion = Readonly<{ from: number; to: number; distance: number | null }>;
+type Motion = Pick<MotionEvent, 'from' | 'to' | 'distance'>;
 
 export function movementRoute({ from, to, distance }: Motion): readonly number[] {
   if (distance === null) return [to];
