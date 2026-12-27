@@ -1,4 +1,7 @@
 {
+  "rentTable": "Rent per visit",
+  "groupProgress": "Set · {{owned}} of {{total}}",
+  "currentRent": "Current",
   "setup": {
     "newParty": "NEW GAME",
     "title": "Who will own Cyprus?",

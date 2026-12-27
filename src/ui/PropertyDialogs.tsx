@@ -1,20 +1,23 @@
 import { useTranslation } from 'react-i18next';
 import { cellName } from '../i18n/presentation.mts';
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { DialogHeader } from './DialogHeader.tsx';
 
 type CloseAndMoney = Readonly<{ onClose: () => void; formatMoney: (amount: number) => string }>;
 
 type InspectCell = Readonly<
   | { kind: 'property' | 'transport' | 'utility'; price: number; owner: string | null; mortgage: number;
-    mortgaged: boolean; property: Readonly<{ rent: number; buildPrice: number }> | null }
+    mortgaged: boolean; ownerColor?: string;
+    managed: ManagedProperty | null; onAction: ManageDialogProps['onAction'];
+    purchase: { affordable: boolean; choose(type: 'buy' | 'auction'): void } | null;
+    property: Readonly<{ group: number; rents: number[]; buildPrice: number; current: number | null; owned: number; total: number }> | null }
   | { kind: 'tax'; amount: number }
   | { kind: 'start' | 'beach' | 'migration' | 'inspect' | 'chance' | 'daily' }
 >;
 
 export type InspectDialogProps = Readonly<{ index: number; theme: string; color: string; cell: InspectCell }>;
 
-const improvedRent = [3, 7, 12, 18, 30];
+
 
 function Stat({ label, value }: Readonly<{ label: string; value: string }>) {
   return <div className="stat"><span>{label}</span><b>{value}</b></div>;
@@ -24,25 +27,46 @@ export function InspectDialog({ index, theme, color, cell, onClose, formatMoney 
   const { t } = useTranslation(['dialogs', 'themes', 'board']);
   let details: ReactNode;
   if ('price' in cell) {
-    const { property } = cell;
-    details = <>
-      <Stat label={t('inspect.price')} value={formatMoney(cell.price)} />
-      <Stat label={t('inspect.owner')} value={cell.owner ?? t('inspect.bank')} />
-      <Stat label={t('manage.mortgage')} value={formatMoney(cell.mortgage)} />
+    const { property, purchase } = cell;
+    details = <div className="deed" style={{ '--lot': color, '--owner': cell.ownerColor } as CSSProperties}>
+      <div className={'deed-art ' + cell.kind} aria-hidden="true">
+        {cell.kind === 'property' ? <svg viewBox="0 0 180 100">
+          <path fill="#fff4d8" d="M17 96V48h46V27h67v28h34v41z"/>
+          <path fill="#e1af77" d="M105 27h25v28h-25zm27 28h32v41h-32zM17 48h30v48H17z"/>
+          <path fill="var(--lot)" d="M51 30 73 9h43l24 21zM7 50l19-16h38v16zm87 8 15-15h45l18 15z"/>
+          <path fill="#165666" d="M73 40h10v13H73zm17 0h10v13H90zM26 61h11v18H26zm25 0h10v18H51zm21 35V76a11 11 0 0 1 22 0v20zm40-28h10v13h-10zm29 0h10v13h-10z"/>
+          <path stroke="#fff4d8" strokeWidth="5" d="M7 96h166"/>
+        </svg> : <span>{cell.kind === 'transport' ? ([16,35].includes(index) ? '⚓' : '✈') : index === 29 ? '💧' : '⚡'}</span>}
+      </div>
+      <div className="deed-facts">
+        <Stat label={t('inspect.price')} value={formatMoney(cell.price)} />
+        <Stat label={t('inspect.owner')} value={cell.owner ?? t('inspect.bank')} />
+        <Stat label={t('manage.mortgage')} value={formatMoney(cell.mortgage)} />
+        {property && <Stat label={t('inspect.improve')} value={formatMoney(property.buildPrice)} />}
+      </div>
       {property && <>
-        <Stat label={t('inspect.regularRent')} value={formatMoney(property.rent)} />
-        <Stat label={t('inspect.fullGroup')} value={formatMoney(property.rent * 2)} />
-        {improvedRent.map((factor, level) => <Stat key={factor}
-          label={level === 4 ? t('manage.resort') : t('manage.villas', { count: level + 1 })}
-          value={formatMoney(property.rent * factor)} />)}
-        <Stat label={t('inspect.improve')} value={formatMoney(property.buildPrice)} />
+        <div className="set-progress">{t('board:groups.' + property.group)} · {t('groupProgress', { owned: property.owned, total: property.total })}
+          {Array.from({ length: property.total }, (_, i) => <i key={i} className={i < property.owned ? 'filled' : ''} />)}
+        </div>
+        <table className="rents"><caption>{t('rentTable')}</caption><tbody>
+          {property.rents.map((amount, row) => <tr key={row} className={amount === property.current ? 'current' : ''}>
+            <th scope="row">{row === 0 ? t('inspect.regularRent') : row === 1 ? t('inspect.fullGroup') :
+              row === 6 ? t('manage.resort') : t('manage.villas', { count: row - 1 })}</th>
+            <td>{amount === property.current && <small>{t('currentRent')}</small>}{formatMoney(amount)}</td>
+          </tr>)}
+        </tbody></table>
       </>}
       {cell.kind === 'transport' && <p>{t('inspect.transport', {
         first: formatMoney(25), second: formatMoney(50), third: formatMoney(100), fourth: formatMoney(150),
       })}</p>}
       {cell.kind === 'utility' && <p>{t('inspect.utility')}</p>}
       {cell.mortgaged && <p className="notice">{t('inspect.mortgaged')}</p>}
-    </>;
+      {cell.managed && <PropertyActions item={cell.managed} onAction={cell.onAction} formatMoney={formatMoney} />}
+      {purchase && <div className="actions">
+        <button disabled={!purchase.affordable} onClick={() => purchase.choose('buy')}>{t('game:buy', { price: formatMoney(cell.price) })}</button>
+        <button className="secondary" onClick={() => purchase.choose('auction')}>{t('game:auction')}</button>
+      </div>}
+    </div>;
   } else {
     const amount = cell.kind === 'tax' ? cell.amount : cell.kind === 'start' ? 200 : 50;
     details = <p>{t('inspect.' + cell.kind, { amount: formatMoney(amount) })}</p>;
@@ -76,23 +100,13 @@ export type ManageDialogProps = Readonly<{
   onTrade: () => void;
 }>;
 
-export function ManageDialog({ owner, balance, theme, villas, resorts, properties, onAction, onTrade, onClose, formatMoney }:
-  ManageDialogProps & CloseAndMoney) {
-  const { t } = useTranslation(['dialogs', 'themes', 'board']);
-  return <>
-    <DialogHeader eyebrow={t('manage.title')}
-      title={t('manage.owner', { replace: { owner, balance: formatMoney(balance) }, nest: false })} onClose={onClose} />
-    <p className="subtle">{t('manage.stock', {
-      villas: t('manage.villas', { count: villas }), resorts: t('manage.resorts', { count: resorts }),
-    })}</p>
-    {properties.length ? properties.map(({ index, color, price, level, mortgage, buildings }) => {
-      const description = mortgage.active ? t('manage.mortgaged') : level === 5 ? t('manage.resort') :
-        level ? t('manage.villas', { count: level }) : t('manage.emptyLot');
-      const mortgageAction = mortgage.active ? 'redeem' : 'mortgage';
-      return <div key={index} className="mgrow" style={{ borderLeft: '4px solid ' + color, paddingLeft: 10 }}>
-        <b>{cellName(index, theme)}</b>
-        <span className="subtle">{t('manage.property', { description, price: formatMoney(price) })}</span>
-        <div className="actions">
+function PropertyActions({ item, onAction, formatMoney }: {
+  item: ManagedProperty; onAction: ManageDialogProps['onAction']; formatMoney: CloseAndMoney['formatMoney'];
+}) {
+  const { t } = useTranslation('dialogs');
+  const { index, level, mortgage, buildings } = item;
+  const mortgageAction = mortgage.active ? 'redeem' : 'mortgage';
+  return <div className="actions">
           {buildings && <>
             <button type="button" data-m="build" data-j={index} disabled={!buildings.canBuild}
               onClick={() => onAction('build', index)}>{t(level === 4 ? 'manage.buildResort' : 'manage.buildVilla', { price: formatMoney(buildings.price) })}</button>
@@ -105,7 +119,25 @@ export function ManageDialog({ owner, balance, theme, villas, resorts, propertie
             data-j={index} disabled={!mortgage.available} onClick={() => onAction(mortgageAction, index)}>
             {t(mortgage.active ? 'manage.redeemFor' : 'manage.mortgageFor', { amount: formatMoney(mortgage.amount) })}
           </button>
-        </div>
+        </div>;
+}
+
+export function ManageDialog({ owner, balance, theme, villas, resorts, properties, onAction, onTrade, onClose, formatMoney }:
+  ManageDialogProps & CloseAndMoney) {
+  const { t } = useTranslation(['dialogs', 'themes', 'board']);
+  return <>
+    <DialogHeader eyebrow={t('manage.title')}
+      title={t('manage.owner', { replace: { owner, balance: formatMoney(balance) }, nest: false })} onClose={onClose} />
+    <p className="subtle">{t('manage.stock', {
+      villas: t('manage.villas', { count: villas }), resorts: t('manage.resorts', { count: resorts }),
+    })}</p>
+    {properties.length ? properties.map(({ index, color, price, level, mortgage, buildings }) => {
+      const description = mortgage.active ? t('manage.mortgaged') : level === 5 ? t('manage.resort') :
+        level ? t('manage.villas', { count: level }) : t('manage.emptyLot');
+      return <div key={index} className="mgrow" style={{ borderLeft: '4px solid ' + color, paddingLeft: 10 }}>
+        <b>{cellName(index, theme)}</b>
+        <span className="subtle">{t('manage.property', { description, price: formatMoney(price) })}</span>
+        <PropertyActions item={{ index, color, price, level, mortgage, buildings }} onAction={onAction} formatMoney={formatMoney} />
       </div>;
     }) : <p>{t('manage.emptyPortfolio')}</p>}
     <button type="button" className="wide secondary" id="tradeBtn" onClick={onTrade}>{t('manage.trade')}</button>

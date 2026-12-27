@@ -1,4 +1,7 @@
 {
+  "rentTable": "Ενοίκιο ανά επίσκεψη",
+  "groupProgress": "Ομάδα · {{owned}} από {{total}}",
+  "currentRent": "Τώρα",
   "setup": {
     "newParty": "ΝΕΑ ΠΑΡΤΙΔΑ",
     "title": "Ποιος θα αποκτήσει την Κύπρο;",

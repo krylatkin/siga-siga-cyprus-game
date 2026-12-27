@@ -182,4 +182,19 @@ const legacy = fs.readFileSync('tests/fixtures/v1/legacy.json', 'utf8');
   assert.equal(storage.get(key), legacy);
 }
 
+{
+  const state = JSON.parse(legacy);
+  state.cur = 0;
+  state.assets[1].owner = state.assets[2].owner = 0;
+  const { get, engine } = await loadAdapter({ storage: new Map([[key, JSON.stringify(state)]]) });
+  get('[data-cell="1"]').click();
+  assert.equal(get(".rents").rows.length, 7);
+  assert.equal(get(".set-progress").querySelectorAll(".filled").length, 2);
+  assert.match(get(".rents .current").textContent, /€20/);
+  get('.deed [data-m="build"]').click();
+  assert.equal(engine.rent(1), 30);
+  assert.match(get(".rents .current").textContent, /€30/);
+  assert.equal(get('.deed [data-m="mortgage"]').disabled, true);
+}
+
 console.log('PASS: React setup, focus and cancellation, construction, mortgage, rejected and completed trade, inspection, and developer dialog switch.');

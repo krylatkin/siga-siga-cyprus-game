@@ -269,19 +269,58 @@ function changeGraphics(mode) {
   }
 }
 
+function managedProperty(j, index) {
+  const player = engine.state.players[index];
+  const tile = board[j];
+  const asset = engine.state.assets[j];
+  const amount = asset.mortgage ? redeem(j) : mortgage(j);
+  return {
+    index: j,
+    color: color(j),
+    price: tile.p,
+    level: asset.level,
+    mortgage: {
+      amount,
+      active: asset.mortgage,
+      available: asset.mortgage ? player.cash >= amount : mortgageOK(j),
+    },
+    buildings: tile.type === 'property' ? {
+      price: groups[tile.g][3],
+      canBuild: engine.state.phase !== 'debt' && buildOK(j, index),
+      canSell: sellOK(j),
+    } : null,
+  };
+}
+
 function inspect(index, opener) {
   if (busy) return;
   const tile = board[index];
   const asset = engine.state?.assets[index];
   const kind = tile.type;
   const group = kind === 'property' ? groups[tile.g] : null;
+  const owner = asset?.owner;
+  const ids = group ? engine.groupIds(tile.g) : [];
+  const canAct = !!engine.state && !actingBot() && !automatedCommand();
+  const canBuy = canAct && engine.state.phase === 'buy' && P().pos === index;
   const cell = tile.p ? {
     kind,
     price: tile.p,
     owner: asset?.owner != null ? engine.state.players[asset.owner].name : null,
     mortgage: mortgage(index),
     mortgaged: !!asset?.mortgage,
-    property: group ? { rent: group[2], buildPrice: group[3] } : null,
+    ownerColor: owner != null ? playerTokens[engine.state.players[owner].token]?.color : undefined,
+    property: group ? {
+      group: tile.g, rents: engine.rentSchedule(index), buildPrice: group[3],
+      current: owner != null && !asset.mortgage ? engine.rent(index) : null,
+      total: ids.length,
+      owned: ids.filter(j => engine.state?.assets[j].owner === (owner ?? engine.state?.cur)).length,
+    } : null,
+    managed: canAct && manageAllowed() && owner === manager() ? managedProperty(index, owner) : null,
+    onAction: manageAction,
+    purchase: canBuy ? {
+      affordable: P().cash >= tile.p,
+      choose(type) { closeDialog(); playCommand({ type }); },
+    } : null,
   } : { kind, amount: tile.amount };
   showGameDialog({ kind: 'inspect', index, theme: engine.skin, color: color(index), cell }, opener);
 }
@@ -292,7 +331,10 @@ function manageAction(kind, index) {
   if (!result.ok) return;
   if (result.resolved) closeDialog();
   session.refresh();
-  if (!result.resolved) openManage();
+  if (!result.resolved) {
+    if (dialogKind === 'inspect') inspect(index);
+    else openManage();
+  }
 }
 
 function openManage(opener) {
@@ -307,27 +349,7 @@ function openManage(opener) {
     theme: engine.skin,
     villas: v,
     resorts: r,
-    properties: own(index).map(j => {
-      const tile = board[j];
-      const asset = engine.state.assets[j];
-      const amount = asset.mortgage ? redeem(j) : mortgage(j);
-      return {
-        index: j,
-        color: color(j),
-        price: tile.p,
-        level: asset.level,
-        mortgage: {
-          amount,
-          active: asset.mortgage,
-          available: asset.mortgage ? player.cash >= amount : mortgageOK(j),
-        },
-        buildings: tile.type === 'property' ? {
-          price: groups[tile.g][3],
-          canBuild: engine.state.phase !== 'debt' && buildOK(j, index),
-          canSell: sellOK(j),
-        } : null,
-      };
-    }),
+    properties: own(index).map(j => managedProperty(j, index)),
     onAction: manageAction,
     onTrade: trade,
   }, opener);

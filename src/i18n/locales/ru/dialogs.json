@@ -1,4 +1,7 @@
 {
+  "rentTable": "Аренда за ход",
+  "groupProgress": "Группа · {{owned}} из {{total}}",
+  "currentRent": "Сейчас",
   "setup": {
     "newParty": "НОВАЯ ПАРТИЯ",
     "title": "Кто будет владеть Кипром?",
