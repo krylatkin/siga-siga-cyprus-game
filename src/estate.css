@@ -18,3 +18,15 @@
 .rents small{margin-right:8px}
 .deed .actions{margin-top:12px}
 @media(max-height:700px){.deed-art{height:62px}.deed-art svg{height:60px}}
+
+.rating-info{font-size:12px;line-height:1.45;color:#496964;margin:6px 0}
+.rating-info summary{cursor:pointer;font-weight:700}
+#players .player{grid-template-columns:34px minmax(0,1fr) auto;gap:6px 9px;padding:12px 8px}
+#players .player strong{overflow-wrap:anywhere;line-height:1.35}
+.rank::before{content:'#' attr(data-rank);margin-right:5px;color:#52706a;font-size:12px}
+.rank[data-rank="1"]::before{color:#8e5913;background:#ffe4a8;padding:1px 5px;border-radius:4px}
+.holdings,.portfolio-sets{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.holdings{font-size:13px;color:#49605f;flex-wrap:wrap}
+.holdings b{color:#153b3e;font-variant-numeric:tabular-nums}
+.portfolio-sets span{display:flex;gap:1px;flex:1}
+.portfolio-sets i{height:6px;flex:1;border-radius:2px;background:#163a3e18}

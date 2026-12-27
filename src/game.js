@@ -472,7 +472,7 @@ renderEventLog({entries:engine.state?.log??null,classifyLegacyEntry:logKind,form
 const state=engine.state;
 renderPlayersPanel({
   roster:state?{
-    players:state.players.map(({name,token,cash,bot,dead,jail,free},i)=>({name,token,cash,bot,dead,jail,free,ownedCount:own(i).length})),
+    players: portfolios(state, engine),
     currentIndex:state.cur,
     activeCount:living().length
   }:null,

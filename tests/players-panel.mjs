@@ -82,3 +82,22 @@ assert.equal(reloaded.get('#players .player:first-child .money').textContent, '�
 assert.equal(reloaded.get('#players .on strong').textContent, 'Борис');
 
 console.log('PASS: React players panel preserves the Classic roster and updates through actions and reload.');
+
+const test = await loadAdapter();
+test.fresh(players.slice(0, 3));
+const state = test.engine.state;
+const row = i => test.get('[data-player-id="' + i + '"]');
+assert.equal(row(2).querySelector('.rank').dataset.rank, '1');
+state.assets[1].owner = state.assets[2].owner = 1;
+state.assets[1].level = 5;
+state.assets[2].level = 4;
+state.assets[4].owner = 0;
+state.assets[4].mortgage = true;
+state.queue.push({ from: 0, to: null, amount: 25 });
+test.render();
+assert.equal(row(1).querySelector('.rank').dataset.rank, '1');
+assert.equal(row(0).querySelector('.rank').dataset.rank, '2');
+assert.equal(row(2).querySelector('.rank').dataset.rank, '3');
+assert.match(row(1).querySelector('.holdings').textContent, /2\s190.*⌂ 4 · ★ 1/);
+assert.match(row(0).querySelector('.holdings').textContent, /1\s620/);
+assert.match(row(1).querySelector('.portfolio-sets span').title, /2\/2/);
