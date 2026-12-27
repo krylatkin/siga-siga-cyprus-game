@@ -63,4 +63,27 @@ for (const during of ['dice', 'movement']) {
   assert.equal(game.engine.P().cash, state.players[state.cur].cash + 200);
   assert.equal(game.get('#board').querySelectorAll('[data-cell="0"] [data-token="1"]').length, 1);
 }
-console.log('PASS: 2D and Classic switching, bid draft, saved card and single payment during animation.');
+
+for (const options of [{}, { effects: false }, { animation: 'off' }, { reducedMotion: true }]) {
+  const storage = new Map([[key, fixture('card')], ['siga-controls', JSON.stringify(options)]]);
+  const game = await loadAdapter({ storage, reducedMotion: options.reducedMotion });
+  const animations = [];
+  game.get('body').ownerDocument.defaultView.Element.prototype.animate = function () {
+    const animation = { cancel() { this.oncancel(); } };
+    animations.push(animation);
+    return animation;
+  };
+  game.get('#card').click();
+  assert.equal(game.engine.P().cash, 1650);
+  if (!Object.keys(options).length) {
+    assert.match(game.get('.cash-fx').textContent, /\+€50/);
+    animations[0].onfinish();
+    game.render();
+    assert.equal(animations.length, 1);
+    const restored = await loadAdapter({ storage });
+    assert.equal(restored.engine.P().cash, 1650);
+    assert.equal(restored.get('.cash-fx'), null);
+  }
+  assert.equal(game.get('.cash-fx'), null);
+}
+console.log('PASS: graphics switching, single payments, optional cash effects and reduced motion.');

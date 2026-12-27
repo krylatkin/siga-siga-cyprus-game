@@ -174,12 +174,13 @@ export function createGameEngine({
         : '#c1975a';
   const mortgage = (j) => Math.floor(board[j].p / 2),
     redeem = (j) => mortgage(j) + Math.ceil((mortgage(j) * 0.1) / 5) * 5;
+  const rentSchedule = j => [1, 2, 3, 7, 12, 18, 30].map(factor => groups[board[j].g][2] * factor);
   function rent(j) {
     let b = board[j],
       a = S.assets[j];
     if (a.owner === null || a.mortgage) return 0;
     if (b.type === 'property')
-      return groups[b.g][2] * [complete(b.g, a.owner) ? 2 : 1, 3, 7, 12, 18, 30][a.level];
+      return rentSchedule(j)[a.level ? a.level + 1 : Number(complete(b.g, a.owner))];
     let count = own(a.owner).filter((x) => board[x].type === b.type && !S.assets[x].mortgage).length;
     if (b.type === 'transport') return [0, 25, 50, 100, 150][count];
     return (S.dice[0] + S.dice[1]) * (count === 2 ? 9 : 4);
@@ -1004,6 +1005,7 @@ export function createGameEngine({
     mortgage,
     redeem,
     rent,
+    rentSchedule,
     logKind,
     log,
     cash,

@@ -1,4 +1,9 @@
 {
+  "netWorth": "Net worth",
+  "valuation": "Cash plus list prices of properties and buildings, less mortgage redemption costs and debts. Equal totals share a rank.",
+  "rank": "Rank {{rank}}",
+  "cashLabel": "Cash",
+  "buildings": "Villas and resorts",
   "controls": {
     "gameTab": "Game",
     "soundTab": "Sound",
@@ -6,6 +11,7 @@
     "volume": "Volume",
     "preview": "Preview sound",
     "follow": "Follow the token",
+    "effects": "Game event effects",
     "ambient": "Animate the sea and sailboat in 2D",
     "settings": "Settings",
     "autoLater": "Auto-play is available after you start a game.",

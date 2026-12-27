@@ -1,0 +1,39 @@
+.deed-art{height:96px;display:grid;place-items:end center;background:linear-gradient(90deg,transparent 55%,#fff5),url('./renderers/island/harbour.svg') center 53%/cover;border-radius:12px;overflow:hidden}
+.deed-art svg{height:90px;filter:drop-shadow(0 3px 4px #163a3e45)}
+.deed-art span{align-self:center;background:#fffc;border-radius:50%;font-size:38px;padding:8px 14px}
+.deed-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+.deed-facts .stat{display:grid;padding:9px 12px;border:1px solid #e8dfcd;border-radius:10px;gap:3px;background:#fffdf7;overflow-wrap:anywhere}
+.deed-facts .stat span,.rents small{font-size:12px;color:#52706a}
+.deed-facts .stat:nth-child(2) b:before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:var(--owner,#adb7ac)}
+.set-progress{display:flex;align-items:center;gap:5px;font-weight:700;font-size:13px}
+.set-progress i{width:26px;height:8px;border-radius:8px;background:#e4dccf}
+.set-progress i:first-child{margin-left:auto}
+.set-progress .filled{background:var(--lot)}
+.rents{border-collapse:collapse;width:100%;margin-top:14px;font-size:14px;font-variant-numeric:tabular-nums}
+.rents caption{text-align:left;font-weight:bold;padding-bottom:5px}
+.rents th,.rents td{padding:5px 8px;border-bottom:1px solid #e6dece}
+.rents th{text-align:left;font-weight:500}
+.rents td{text-align:right;font-weight:750}
+.rents .current{background:#d4ede1;color:#075b50}
+.rents small{margin-right:8px}
+.deed .actions{margin-top:12px}
+@media(max-height:700px){.deed-art{height:62px}.deed-art svg{height:60px}}
+
+.rating-info{font-size:12px;line-height:1.45;color:#496964;margin:6px 0}
+.rating-info summary{cursor:pointer;font-weight:700}
+#players .player{grid-template-columns:34px minmax(0,1fr) auto;gap:6px 9px;padding:12px 8px}
+#players .player strong{overflow-wrap:anywhere;line-height:1.35}
+.rank::before{content:'#' attr(data-rank);margin-right:5px;color:#52706a;font-size:12px}
+.rank[data-rank="1"]::before{color:#8e5913;background:#ffe4a8;padding:1px 5px;border-radius:4px}
+.holdings,.portfolio-sets{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.holdings{font-size:13px;color:#49605f;flex-wrap:wrap}
+.holdings b{color:#153b3e;font-variant-numeric:tabular-nums}
+.portfolio-sets span{display:flex;gap:1px;flex:1}
+.portfolio-sets i{height:6px;flex:1;border-radius:2px;background:#163a3e18}
+.game-fx{position:fixed;pointer-events:none;z-index:1100;top:0}
+.cash-fx{top:max(62px,env(safe-area-inset-top));inset-inline:0;margin:auto;width:fit-content;max-width:94vw;display:flex;gap:8px;align-items:center;padding:8px;background:#102e36ed;border:1px solid #fff4;box-shadow:0 6px 26px #102e3638;border-radius:16px;font-weight:800;font-size:15px}
+.cash-fx span{overflow-wrap:anywhere;padding:4px 8px;text-align:center}
+.cash-fx .gain{color:#8ff0be}
+.cash-fx .loss{color:#ffb29c}
+.cash-fx b{position:absolute;top:-10px;left:50%;opacity:0;text-align:center;width:22px;line-height:22px;border-radius:50%;background:#ffcf61;color:#804b0d}
+.victory-fx{width:7px;height:13px;border-radius:2px}

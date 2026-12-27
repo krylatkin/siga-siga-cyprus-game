@@ -6,7 +6,7 @@ import { LanguagePreference } from './LanguagePreference.tsx';
 
 type Setting = 'graphics' | 'animation' | 'speed' | 'sound';
 type Mode = 'manual' | 'simple' | 'full';
-type Preferences = Record<Setting, string> & { volume: number; follow: boolean; ambient: boolean };
+type Preferences = Record<Setting, string> & { volume: number; follow: boolean; ambient: boolean; effects: boolean };
 const sections = ['gameTab', 'graphics', 'soundTab', 'motionTab'] as const;
 export type ControlsProps = {
   choices: Record<Setting, readonly string[]>;
@@ -39,7 +39,7 @@ export function ControlsDialog(props: ControlsProps & { onClose: () => void }) {
       </select>
     </label>;
   }
-  function toggle(key: 'follow' | 'ambient') {
+  function toggle(key: 'follow' | 'ambient' | 'effects') {
     return <label className="pref-switch">{t(key)}
       <input type="checkbox" id={'pref-' + key} defaultChecked={props.initial[key]}
         onChange={event => props.onPreference(key, event.target.checked)} />
@@ -90,6 +90,7 @@ export function ControlsDialog(props: ControlsProps & { onClose: () => void }) {
       <section id="group-motionTab" hidden={section !== 'motionTab'}>
         {select('animation')}
         {toggle('ambient')}
+        {toggle('effects')}
       </section>
       <button id="applyControls" className="wide" onClick={() => props.onApply(mode, player)}>{t('done')}</button>
     </div>
