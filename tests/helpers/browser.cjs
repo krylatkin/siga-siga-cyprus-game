@@ -112,7 +112,7 @@ async function loadAdapter({ storage = new Map(), math = Math, start = true, red
     await new Promise(setImmediate);
   }
   return {
-    ...vm.runInContext('({ engine, fresh, render, perform, switchTheme })', context),
+    ...vm.runInContext('({ engine, fresh, render, dispatch: session.dispatch, perform: (fn, roll) => perform(() => { if (fn() !== false) session.save(); }, roll), switchTheme })', context),
     dev: context.window.SigaDeveloper, get, changeControl, storage, timers, timerStarts
   };
 }

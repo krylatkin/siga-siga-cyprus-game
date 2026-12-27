@@ -1,3 +1,4 @@
+import { minimumBid } from './engine/commands.mts';
 /* Game engine: no DOM, storage, timers, audio or rendering. Each instance has its own state, board and random source. */
 import { classicContent, tradeErrors } from './engine/content.mts';
 import { cardLogKind, fallbackReason, fallbackText } from './engine/events.mts';
@@ -518,7 +519,7 @@ export function createGameEngine({
     let a = S.auction,
       i = a.turn;
     if (bid) {
-      let min = a.bid ? a.bid + 5 : 10;
+      let min = minimumBid(a.bid);
       if (bid < min || bid > S.players[i].cash) return;
       a.bid = bid;
       a.leader = i;
@@ -618,7 +619,7 @@ export function createGameEngine({
       a = S.assets[j],
       b = board[j],
       p = S.players[i];
-    if (!manageAllowed() || a.owner !== i) return;
+    if (!Number.isInteger(j) || !a || !manageAllowed() || a.owner !== i) return;
     if (kind === 'build' && S.phase !== 'debt' && buildOK(j, i)) {
       a.level++;
       p.cash -= groups[b.g][3];
@@ -626,7 +627,7 @@ export function createGameEngine({
     } else if (kind === 'sell' && sellOK(j)) {
       a.level--;
       propertyCash(i, Math.floor(groups[b.g][3] / 2), 'sell', j);
-    } else if (kind === 'liquidate' && b.type === 'property') {
+    } else if (kind === 'liquidate' && b.type === 'property' && a.level > 0) {
       for (let x of groupIds(b.g)) {
         let aa = S.assets[x];
         if (aa.owner === i && aa.level) {
@@ -640,7 +641,7 @@ export function createGameEngine({
     } else if (kind === 'redeem' && a.mortgage && p.cash >= redeem(j)) {
       a.mortgage = false;
       propertyCash(i, -redeem(j), 'redeem', j);
-    }
+    } else return;
     if (S.phase === 'debt' && S.players[S.queue[0].from].cash >= S.queue[0].amount) {
       processQueue();
       return 'resolved';
@@ -775,6 +776,11 @@ export function createGameEngine({
     if (p.cash >= d.amount) processQueue();
     else bankrupt();
   }
+  function botWillRoll() {
+    if (S?.phase !== 'roll' || !actingBot()) return false;
+    const p = P();
+    return !p.jail || (!p.free && !(p.wait >= 1 && p.cash > reserve(S.cur) + 50));
+  }
   function botAction() {
     let i = actingIndex(),
       p = S.players[i];
@@ -816,7 +822,7 @@ export function createGameEngine({
       }
       case 'auction': {
         let a = S.auction,
-          min = a.bid ? a.bid + 5 : 10,
+          min = minimumBid(a.bid),
           max = Math.min(p.cash - reserve(i), Math.round(aiValue(a.j, i) * 1.15));
         auctionStep(min <= max ? min : 0);
         break;
@@ -1068,6 +1074,8 @@ export function createGameEngine({
     aiValue,
     reserve,
     botAction,
+    botWillRoll,
+    minimumBid,
     debugReady,
     debugBalance,
     debugTeleport,

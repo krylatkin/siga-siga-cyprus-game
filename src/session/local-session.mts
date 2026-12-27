@@ -1,16 +1,17 @@
+import { executeCommand, type Command } from '../engine/commands.mts';
 import { createBotScheduler } from './bot-scheduler.mts';
 import { createGameStorage } from './storage.mts';
 
 type Options = {
   getStorage: Parameters<typeof createGameStorage>[0];
-  getState: () => object | null;
+  engine: Parameters<typeof executeCommand>[0];
   isTest: () => boolean;
   canPlayBot: () => boolean;
   playBot: () => void;
   render: () => void;
 };
 
-export function createLocalSession({ getStorage, getState, isTest, canPlayBot, playBot, render }: Options) {
+export function createLocalSession({ getStorage, engine, isTest, canPlayBot, playBot, render }: Options) {
   const storage = createGameStorage(getStorage);
   const bot = createBotScheduler(() => !isTest() && canPlayBot(), playBot);
   let saveStatus: 'empty' | 'saved' | 'failed' = 'empty';
@@ -21,7 +22,7 @@ export function createLocalSession({ getStorage, getState, isTest, canPlayBot, p
   }
 
   function save() {
-    const snapshot = getState();
+    const snapshot = engine.state;
     if (snapshot && !isTest()) saveStatus = storage.save(snapshot) ? 'saved' : 'failed';
   }
 
@@ -30,13 +31,17 @@ export function createLocalSession({ getStorage, getState, isTest, canPlayBot, p
     render();
   }
 
-  function changed() {
-    save();
-    refresh();
+  function dispatch(command: Command) {
+    const result = executeCommand(engine, command, isTest());
+    if (result.ok) {
+      if (command.type === 'new') bot.cancel();
+      save();
+    }
+    return result;
   }
 
   return {
-    restore, save, refresh, changed, cancelBot: bot.cancel, syncBot: bot.sync,
+    restore, save, refresh, dispatch, cancelBot: bot.cancel, syncBot: bot.sync,
     get saveStatus() { return isTest() ? 'test' : saveStatus; },
   };
 }
