@@ -435,6 +435,11 @@ function describeTurnPhase(state, player) {
         bidKey: [session.isTest(), state.turn, j, turn, bid, active.length].join(':'),
         property: tileName(j),
         bidder: bidder.name,
+        price: board[j].p,
+        color: color(j),
+        bidders: active.map(id => ({
+          name: state.players[id].name, current: id === turn, leading: id === leader,
+        })),
         balance: bidder.cash,
         leadingBid: leader === null ? null : { amount: bid, name: state.players[leader].name },
         minimum: engine.minimumBid(bid),

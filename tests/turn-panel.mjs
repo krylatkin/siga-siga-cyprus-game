@@ -109,6 +109,12 @@ function load(state, options) {
   assert.match(get('#action .notice').textContent, /Сейчас ставка: Борис.*Лучшая ставка: €10 · Анна/s);
   assert.equal(get('label[for="bidVal"]').control, get('#bidVal'));
   const input = get('#bidVal');
+  get(".bid-editor button:nth-of-type(2)").click();
+  await new Promise(setImmediate);
+  assert.equal(input.value, "25");
+  assert.match(get("#bid-result").textContent, /1.575/);
+  assert.equal(get(".bidders [aria-current=true]").textContent, "Борис");
+  assert.equal(storage.get(key), JSON.stringify(initial));
   const messages = [];
   input.ownerDocument.defaultView.alert = message => messages.push(message);
   input.value = '14';

@@ -1,0 +1,13 @@
+.notice.auction-lot{background:#fffaf0;border:1px solid var(--line);border-top:5px solid;overflow-wrap:anywhere;line-height:1.35}
+.lot-title,.bidders,.bid-editor{display:flex;align-items:center;gap:5px}
+.lot-title{justify-content:space-between;font-size:16px}
+.lot-title span{font-variant-numeric:tabular-nums;color:#76572a}
+.bidders{flex-wrap:wrap;margin:6px 0}
+.bidders span{background:#ede8db;border-radius:20px;padding:3px 9px;font-size:12px;font-weight:700}
+.bidders [aria-current=true]{background:#086f72;color:white}
+.auction-lot label{margin:6px 0 3px}
+.bid-editor input{min-width:0;flex:1;margin:0;font-weight:800}
+#action .bid-editor button{padding:7px;min-height:40px;font-size:13px;margin:0}
+.auction-lot small{display:block;color:#546966;font-size:12px;margin-top:3px}
+#bid-result{font-weight:bold;color:#086f72}
+.bid-editor:has([aria-invalid=true]) + #bid-result{color:#a03922}
