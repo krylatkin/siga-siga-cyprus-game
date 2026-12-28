@@ -94,7 +94,8 @@ for (const options of [{}, { animation: 'fast' }, { effects: false }, { animatio
   if (!Object.keys(options).length || options.animation === 'fast') {
     const receipt = game.get('.cash-fx');
     assert.equal(animations.find(item => item.element === receipt).duration, 4500);
-    assert.match(game.get('.cash-fx').textContent, /\+€50/);
+    assert.equal(receipt.querySelector('bdi').textContent, game.engine.P().name);
+    assert.equal(receipt.querySelector('.gain > span').textContent, '+€50');
     assert.match(game.get('.cash-fx strong').textContent, /1.600\n€1.650/);
     game.get('#next').click();
     assert.equal(game.get('.cash-fx'), receipt);

@@ -81,10 +81,21 @@ export function createGameEffects(doc: Document, money: (amount: number) => stri
       // Only a new payment supersedes the last receipt. Passing the turn does not.
       clear();
       const receipt = layer('cash-fx');
-      for (const { index, name, balance, delta } of payments) {
+      const groups = payments.length <= 2 ? payments.map(item => [item]) :
+        [payments.filter(item => item.delta < 0), payments.filter(item => item.delta > 0)].filter(group => group.length);
+      receipt.classList.toggle('paired', groups.length === 2);
+      for (const group of groups) {
+        const { index, name, balance } = group[0];
+        const delta = group.reduce((sum, item) => sum + item.delta, 0);
         const label = doc.createElement('span');
         label.className = delta > 0 ? 'gain' : 'loss';
-        label.textContent = name + ' ' + (delta > 0 ? '+' : '−') + money(Math.abs(delta));
+        const participant = doc.createElement('bdi');
+        participant.textContent = group.length === 1 ? name : '👥 ×' + group.length;
+        const amount = doc.createElement('span');
+        amount.textContent = (delta > 0 ? '+' : '−') + money(Math.abs(delta));
+        label.append(participant, amount);
+        receipt.append(label);
+        if (group.length > 1) continue;
         const viewport = doc.createElement('small');
         const strip = doc.createElement('strong');
         const amounts = [before.cash[index], balance];
@@ -92,11 +103,12 @@ export function createGameEffects(doc: Document, money: (amount: number) => stri
         strip.textContent = amounts.map(value => money(value)).join('\n');
         viewport.append(strip);
         label.append(viewport);
-        receipt.append(label);
         const frames = [{ transform: 'translateY(0)' }, { transform: 'translateY(-50%)' }];
         if (delta < 0) frames.reverse();
         strip.style.transform = frames[1].transform;
         play(strip, [frames[0], { ...frames[0], offset: .36 }, frames[1]], 780);
+      }
+      for (const { index, delta } of payments) {
         play(doc.querySelector('[data-player-id="' + index + '"] .money'), [
           { transform: 'scale(1)' },
           { transform: 'scale(1.12)', color: delta > 0 ? '#00834f' : '#bd4520' },

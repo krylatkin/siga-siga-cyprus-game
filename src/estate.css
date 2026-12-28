@@ -31,13 +31,21 @@
 .portfolio-sets span{display:flex;gap:1px;flex:1}
 .portfolio-sets i{height:6px;flex:1;border-radius:2px;background:#163a3e18}
 .game-fx{position:fixed;pointer-events:none;z-index:1100;top:0}
-.cash-fx{top:max(62px,env(safe-area-inset-top));inset-inline:0;margin:auto;width:fit-content;max-width:94vw;display:flex;gap:8px;align-items:center;padding:8px;background:#102e36ed;border:1px solid #fff4;box-shadow:0 6px 26px #102e3638;border-radius:16px;font-weight:800;font-size:15px}
-.cash-fx span{overflow-wrap:anywhere;padding:4px 8px;text-align:center}
+.cash-fx{top:max(62px,env(safe-area-inset-top));inset-inline:0;margin:auto;box-sizing:border-box;width:max-content;max-width:min(94vw,760px);display:flex;align-items:center;padding:10px 14px;background:#102e36f5;border:1px solid #fff4;box-shadow:0 6px 26px #102e3638;border-radius:24px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cash-fx.paired{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cash-fx>span{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
+.cash-fx>span+span{border-inline-start:1px solid #fff4;margin-inline-start:12px;padding-inline-start:12px}
+.cash-fx bdi{overflow:hidden;text-overflow:ellipsis;color:#fff;font-weight:600}
+.cash-fx span span,.cash-fx small{flex:none}
+.cash-fx small{height:20px;overflow:hidden;color:#d4e5e7;font-size:14px}
+.cash-fx strong{display:block;white-space:pre;line-height:20px}
+@media(max-width:680px){
+  .cash-fx{padding:8px 10px;font-size:clamp(12px,3.5vw,15px)}
+  .cash-fx>span{gap:5px}
+  .cash-fx>span+span{margin-inline-start:7px;padding-inline-start:7px}
+  .cash-fx.paired small{display:none}
+}
 .cash-fx .gain{color:#8ff0be}
 .cash-fx .loss{color:#ffb29c}
 .cash-fx b{position:absolute;top:-10px;left:50%;opacity:0;text-align:center;width:22px;line-height:22px;border-radius:50%;background:#ffcf61;color:#804b0d}
 .victory-fx{width:7px;height:13px;border-radius:2px}
-.cash-fx{flex-wrap:wrap;justify-content:center;max-width:min(94vw,480px)}
-.cash-fx span{min-width:0;flex:1 1 92px}
-.cash-fx small{display:block;height:1.35em;overflow:hidden;color:#fff;font-size:14px;margin-top:3px}
-.cash-fx strong{display:block;white-space:pre;line-height:1.35;font-variant-numeric:tabular-nums}
