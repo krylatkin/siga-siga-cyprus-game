@@ -18,12 +18,11 @@ export function createGameEffects(doc: Document, money: (amount: number) => stri
   }
 
   function show(before: ReturnType<typeof snapshotEvents>, state: GameState, scale: number) {
-    clear();
     if (!scale || !doc.body.animate || doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const host = doc.querySelector('dialog[open]') ?? doc.body;
-    function play(element: Element | null, frames: Keyframe[], duration: number) {
+    function play(element: Element | null, frames: Keyframe[], duration: number, speed = scale) {
       if (!element) return;
-      const animation = element.animate(frames, duration * scale);
+      const animation = element.animate(frames, duration * speed);
       active.add(animation);
       animation.onfinish = animation.oncancel = () => {
         active.delete(animation);
@@ -42,6 +41,8 @@ export function createGameEffects(doc: Document, money: (amount: number) => stri
       index, name: player.name, balance: player.cash, delta: player.cash - before.cash[index],
     })).filter(item => item.delta).sort((a, b) => a.delta - b.delta);
     if (payments.length) {
+      // Only a new payment supersedes the last receipt. Passing the turn does not.
+      clear();
       const receipt = layer('cash-fx');
       for (const { index, name, balance, delta } of payments) {
         const label = doc.createElement('span');
@@ -75,9 +76,9 @@ export function createGameEffects(doc: Document, money: (amount: number) => stri
         ], 920);
       }
       play(receipt, [
-        { opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, offset: .12 },
-        { opacity: 1, offset: .78 }, { opacity: 0, transform: 'translateY(-22px)' },
-      ], 1650);
+        { opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'translateY(0)', offset: .05 },
+        { opacity: 1, transform: 'translateY(0)', offset: .92 }, { opacity: 0, transform: 'translateY(-22px)' },
+      ], 4500, 1);
     }
     state.assets.forEach((asset, index) => {
       if (asset.level <= before.levels[index]) return;

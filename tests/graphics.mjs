@@ -64,26 +64,30 @@ for (const during of ['dice', 'movement']) {
   assert.equal(game.get('#board').querySelectorAll('[data-cell="0"] [data-token="1"]').length, 1);
 }
 
-for (const options of [{}, { effects: false }, { animation: 'off' }, { reducedMotion: true }]) {
+for (const options of [{}, { animation: 'fast' }, { effects: false }, { animation: 'off' }, { reducedMotion: true }]) {
   const storage = new Map([[key, fixture('card')], ['siga-controls', JSON.stringify(options)]]);
   const game = await loadAdapter({ storage, reducedMotion: options.reducedMotion });
   const animations = [];
-  game.get('body').ownerDocument.defaultView.Element.prototype.animate = function () {
-    const animation = { cancel() { this.oncancel(); } };
+  game.get('body').ownerDocument.defaultView.Element.prototype.animate = function (frames, duration) {
+    const animation = { element: this, duration, cancel() { this.oncancel(); } };
     animations.push(animation);
     return animation;
   };
   game.get('#card').click();
   assert.equal(game.engine.P().cash, 1650);
-  if (!Object.keys(options).length) {
+  if (!Object.keys(options).length || options.animation === 'fast') {
+    const receipt = game.get('.cash-fx');
+    assert.equal(animations.find(item => item.element === receipt).duration, 4500);
     assert.match(game.get('.cash-fx').textContent, /\+€50/);
     assert.match(game.get('.cash-fx strong').textContent, /1.600\n€1.650/);
+    game.get('#next').click();
+    assert.equal(game.get('.cash-fx'), receipt);
     const count = animations.length;
     for (const animation of animations) animation.onfinish();
     game.render();
     assert.equal(animations.length, count);
     const restored = await loadAdapter({ storage });
-    assert.equal(restored.engine.P().cash, 1650);
+    assert.equal(restored.engine.state.players[0].cash, 1650);
     assert.equal(restored.get('.cash-fx'), null);
   }
   assert.equal(game.get('.cash-fx'), null);
