@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { mountPreview } from './preview.mts';
 import { archipelago, terraceLot } from './terrace.mts';
+import { traffic } from './traffic.mts';
 import { district } from './district.mts';
 import harbour from './harbour.svg?raw';
 import { mountClassicBoard, type ClassicBoardSnapshot } from '../classic/board.mts';
@@ -28,6 +29,7 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
       scene.setAttribute('aria-hidden', 'true');
       // Only bundled artwork goes through the HTML parser.
       scene.innerHTML = tilted ? archipelago : harbour;
+      scene.querySelector('.twilight')!.insertAdjacentHTML('beforebegin', traffic(tilted));
       const weather = doc.createElement('div');
       weather.className = 'rain';
       // Water locations in each illustration. Decorative effects never draw game randomness.
