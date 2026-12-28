@@ -5,12 +5,13 @@ const soundEffects = createSoundEffects();
 const sfx = soundEffects.play;
 const choices = {
   graphics: ['classic', '2d'],
+  daylight: ['cycle', 'morning', 'daytime', 'sunset', 'nightfall'],
   diceColor: ['ivory', 'lagoon', 'coral', 'onyx'],
   animation: ['normal', 'fast', 'off'],
   speed: ['regular', 'quick', 'turbo'],
   sound: ['classic', 'soft', 'wood'],
 };
-const preferences = { diceColor: 'ivory', volume: 100, follow: true, ambient: true, effects: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
+const preferences = { daylight: 'cycle', diceColor: 'ivory', volume: 100, follow: true, ambient: true, effects: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
 try {
   const saved = JSON.parse(localStorage.getItem('siga-controls'));
   if (Number.isInteger(saved?.volume) && saved.volume >= 0 && saved.volume <= 100) preferences.volume = saved.volume;
@@ -265,7 +266,15 @@ function lotPreview(tile, index, asset, owner) {
   return lines.join('\n');
 }
 
+function paintDaylight() {
+  const round = engine.state?.round ?? 1;
+  boardElement.dataset.time = preferences.daylight === 'cycle'
+    ? choices.daylight[1 + Math.floor((round - 1) / 3) % 4]
+    : preferences.daylight;
+}
+
 function renderBoard(state, player) {
+  paintDaylight();
   const themeKey = engine.skin;
   const theme = themes[themeKey];
   const select = $('#themeSelect');
@@ -671,6 +680,7 @@ function openControls(opener) {
       if (key === 'graphics') return changeGraphics(value);
       if (key === 'animation') document.body.dataset.animation = value;
       if (value !== 'mute') preferences[key] = value;
+      if (key === 'daylight') paintDaylight();
       if (key === 'sound') {
         soundEffects.profile = preferences.sound;
         soundEffects.enabled = value !== 'mute';

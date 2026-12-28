@@ -135,4 +135,19 @@ for (const options of [{}, { animation: 'fast' }, { effects: false }, { animatio
   game.get('[data-mode="classic"]').click();
   assert.equal(game.get('.acting-token'), null);
 }
-console.log('PASS: graphics, effects, districts, active bidder and six tokens.');
+{
+  const storage = new Map([[key, fixture('auction')], ['siga-controls', '{"graphics":"2d"}']]);
+  const game = await loadAdapter({ storage });
+  for (const [round, time] of [[1,'morning'], [3,'morning'], [4,'daytime'], [7,'sunset'], [10,'nightfall'], [13,'morning']]) {
+    game.engine.state.round = round;
+    game.render();
+    assert.equal(game.get('#board').dataset.time, time);
+  }
+  assert.equal(storage.get(key), fixture('auction'));
+  assert.ok(game.get('.harbour .beacon'));
+  for (const die of game.get('#dice').children) {
+    assert.equal(die.querySelectorAll('.die-cube b').length, 6);
+    assert.equal(die.querySelectorAll('.die-cube circle').length, 21);
+  }
+}
+console.log('PASS: graphics, effects, districts, active bidder, six tokens, daylight and dice.');

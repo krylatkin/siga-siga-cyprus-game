@@ -183,3 +183,28 @@ body[data-graphics="2d"] .die-cube{
     & .fronds{animation:sway 4.5s ease-in-out alternate infinite}
   }
 }
+
+/* Only the harbour changes light. Keep prices and tile colours legible. */
+.board[data-time] .harbour{color:#103f4a;--birds:#184756}
+.board[data-time] .harbour strong{text-shadow:0 .27cqi #fff5c3}
+.board[data-time=morning] .harbour{--zenith:#84c9dc;--air:#ffdbac;--surf:#7cdac8;--sea:#26a0a9;--sun:#fff6ce}
+.board[data-time=morning] .sun-disc{transform:translate(-55px,-5px)}
+.board[data-time=daytime] .harbour{--zenith:#59ccef;--air:#fff5cb;--surf:#48e4d1;--sea:#059bad}
+.board[data-time=daytime] .sun-disc{transform:translate(31px,-46px)}
+.board[data-time=sunset] .harbour{--zenith:#c990c0;--air:#ff9976;--sea:#7472a1;--surf:#ffa477;--sun:#ffe09b;--windows:#ffe586}
+.board[data-time=sunset] .sun-disc{transform:translate(16px,42px)}
+.board[data-time=sunset] .headlands{filter:sepia(.4) brightness(.77)}
+.board[data-time=sunset] .twilight{opacity:.1}
+.board[data-time=nightfall] .harbour{--zenith:#0d1747;--air:#4b5395;--surf:#35729b;--sea:#22407e;--windows:#ffda69;--birds:#cddced;--sun:#fff9d6;color:#ffefb6}
+.board[data-time=nightfall] .harbour strong{text-shadow:0 .25cqi #0a163a}
+.board[data-time=nightfall] .sun-disc{transform:translate(246px,14px) scale(.47)}
+.board[data-time=nightfall] .stars{opacity:1}
+.board[data-time=nightfall] .headlands{filter:brightness(.5)}
+.board[data-time=nightfall] .cloud-bank{opacity:.13}
+.board[data-time=nightfall] .twilight{opacity:.43}
+.board:is([data-time=nightfall],[data-time=sunset]) :is(.lights,.beacon){opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  body[data-animation=normal] .harbour :is(.stars,.lights,.twilight,.cloud-bank,.sun-disc,stop){
+    transition:opacity 1.4s,transform 1.4s,stop-color 1.4s;
+  }
+}
