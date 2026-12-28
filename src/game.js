@@ -5,13 +5,14 @@ const soundEffects = createSoundEffects();
 const sfx = soundEffects.play;
 const choices = {
   graphics: ['classic', '2d', '2.5d'],
+  weather: ['clearSky', 'drizzle', 'shower'],
   daylight: ['cycle', 'morning', 'daytime', 'sunset', 'nightfall'],
   diceColor: ['ivory', 'lagoon', 'coral', 'onyx'],
   animation: ['normal', 'fast', 'off'],
   speed: ['regular', 'quick', 'turbo'],
   sound: ['classic', 'soft', 'wood'],
 };
-const preferences = { daylight: 'cycle', diceColor: 'ivory', volume: 100, follow: true, ambient: true, effects: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
+const preferences = { weather: 'clearSky', daylight: 'cycle', diceColor: 'ivory', volume: 100, follow: true, ambient: true, effects: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
 try {
   const saved = JSON.parse(localStorage.getItem('siga-controls'));
   if (Number.isInteger(saved?.volume) && saved.volume >= 0 && saved.volume <= 100) preferences.volume = saved.volume;
@@ -23,6 +24,7 @@ try {
 soundEffects.volume = preferences.volume;
 document.body.dataset.ambient = String(preferences.ambient);
 document.body.dataset.diceColor = preferences.diceColor;
+document.body.dataset.weather = preferences.weather;
 soundEffects.profile = preferences.sound;
 let automatic = null;
 let busy = false;
@@ -678,7 +680,7 @@ function openControls(opener) {
     onPreference(key, value) {
       if (key === 'volume') soundEffects.volume = value;
       if ((key === 'effects' && !value) || (key === 'animation' && value === 'off')) clearEvents();
-      if (key === 'diceColor') document.body.dataset.diceColor = value;
+      if (key === 'diceColor' || key === 'weather') document.body.dataset[key] = value;
       if (key === 'ambient') document.body.dataset.ambient = String(value);
       if (key === 'graphics') return changeGraphics(value);
       if (key === 'animation') document.body.dataset.animation = value;

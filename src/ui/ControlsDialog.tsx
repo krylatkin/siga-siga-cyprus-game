@@ -4,7 +4,7 @@ import { version } from '../../package.json' with { type: 'json' };
 import { DialogHeader } from './DialogHeader.tsx';
 import { LanguagePreference } from './LanguagePreference.tsx';
 
-type Setting = 'daylight' | 'diceColor' | 'graphics' | 'animation' | 'speed' | 'sound';
+type Setting = 'weather' | 'daylight' | 'diceColor' | 'graphics' | 'animation' | 'speed' | 'sound';
 type Mode = 'manual' | 'simple' | 'full';
 type Preferences = Record<Setting, string> & { volume: number; follow: boolean; ambient: boolean; effects: boolean };
 const sections = ['gameTab', 'graphics', 'soundTab', 'motionTab'] as const;
@@ -73,6 +73,7 @@ export function ControlsDialog(props: ControlsProps & { onClose: () => void }) {
       <section id="group-graphics" hidden={section !== 'graphics'}>
         {select('graphics')}
         {select('daylight')}
+        {select('weather')}
         {select('diceColor')}
         {toggle('follow')}
       </section>

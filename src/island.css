@@ -208,3 +208,33 @@ body:is([data-graphics="2d"],[data-graphics="2.5d"]) .die-cube{
     transition:opacity 1.4s,transform 1.4s,stop-color 1.4s;
   }
 }
+
+/* Rain stays behind the lettering and inside the non-interactive harbour. */
+.rain{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+body:is([data-weather=drizzle],[data-weather=shower]) .rain{
+  display:block;background:linear-gradient(#293f6380,#4e6d8933 70%,#1e456330);
+}
+body:is([data-weather=drizzle],[data-weather=shower]) .harbour > svg{filter:saturate(.76)}
+body:is([data-weather=drizzle],[data-weather=shower]) .harbour :is(.sun-disc,.stars){opacity:.14}
+.rain::before,.rain::after{
+  content:"";position:absolute;inset:-40%;
+  background:url('./renderers/island/rain.svg') repeat;background-size:14cqi 14cqi;
+  transform:skewX(-11deg);opacity:.36;
+}
+.rain::after{display:none}
+[data-weather=shower] .rain{box-shadow:inset 0 6cqi 10cqi #162c4e80}
+[data-weather=shower] .rain::after{display:block;background-size:20cqi 20cqi;opacity:.62}
+.rain i{
+  position:absolute;width:3.9%;height:1.15%;border-radius:50%;
+  border:.15cqi solid #c9fcff;opacity:.52;
+}
+@keyframes rain-fall{to{transform:skewX(-11deg) translateY(14cqi)}}
+@keyframes rain-near{to{transform:skewX(-11deg) translateY(20cqi)}}
+@keyframes rain-ring{0%{opacity:0;transform:scale(.12)}12%{opacity:.9}85%,100%{opacity:0;transform:scale(1.38)}}
+@media(prefers-reduced-motion:no-preference){
+  body[data-ambient=true]:not([data-animation=off]) .rain::before{animation:rain-fall .86s linear infinite}
+  body[data-ambient=true][data-weather=shower]:not([data-animation=off]) .rain::before{animation-duration:.46s}
+  body[data-ambient=true]:not([data-animation=off]) .rain::after{animation:rain-near .39s linear infinite}
+  body[data-ambient=true]:not([data-animation=off]) .rain i{animation-name:rain-ring;animation-duration:1.9s;animation-iteration-count:infinite}
+  body[data-ambient=true][data-weather=shower]:not([data-animation=off]) .rain i{animation-duration:1.08s}
+}
