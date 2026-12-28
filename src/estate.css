@@ -57,7 +57,17 @@
 [data-state=mortgage] .paphos-photo strong{color:#982c25}
 .paphos-summary{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;background:#def1e9;border-radius:10px;padding:10px 12px;font-size:14px;color:#08594f}
 .paphos-fact{display:flex;align-items:center;gap:12px;color:#465d60;font-size:14px}
-.paphos-fact:before{content:"";flex:none;width:84px;height:53px;background:url('./assets/paphos/map.svg') center/contain no-repeat}
+.paphos-fact:before{
+  content:"";flex:none;width:84px;height:51px;
+  background:radial-gradient(circle at var(--pin,7% 81%),#d25148 3px,white 4px 5px,transparent 6px),
+    url('./assets/paphos/map.svg') center/contain no-repeat;
+}
+.paphos-fact[data-place="31"]{--pin:35% 81%}
+.paphos-fact[data-place="32"]{--pin:37% 85%}
+.paphos-fact[data-place="34"]{--pin:37% 84%}
+.paphos-fact[data-place="35"]{--pin:58% 67%}
+.paphos-fact[data-place="36"]{--pin:33% 88%}
+.paphos-fact[data-place="37"]{--pin:35% 86%}
 .fort-view{margin-top:7px;display:grid;gap:6px}
 .fort-view canvas{display:block;width:100%;height:clamp(210px,35vh,360px);border-radius:14px;background:radial-gradient(ellipse at 50% 40%,#78cfd2,#1a667b 80%);cursor:grab}
 .fort-view canvas:active{cursor:grabbing}
@@ -65,3 +75,14 @@
 .fort-tools button{padding:0;width:42px;height:42px;font-size:21px}
 .paphos-card:has(.fort-view canvas) .paphos-photo{height:auto;padding:0;border:0}
 .paphos-card:has(.fort-view canvas) .paphos-photo:before{display:none}
+
+/* Six 3:2 illustrations in two columns. Crop inside each cell to avoid seams. */
+.paphos-card:not([data-place="15"]) .paphos-photo:before{
+  inset:50% 0 auto;aspect-ratio:1.5;transform:translateY(-50%);
+  background:linear-gradient(transparent 46%,#1021399c),url('./assets/coast.webp') var(--column,1%) var(--row,1%)/204% 306%;
+}
+.paphos-card:is([data-place="32"],[data-place="35"],[data-place="37"]){--column:99%}
+.paphos-card:is([data-place="34"],[data-place="35"]){--row:50%}
+.paphos-card:is([data-place="36"],[data-place="37"]){--row:99%}
+.fort-view canvas[data-period=nightfall]{background:radial-gradient(ellipse at 50% 40%,#285d82,#101839 85%)}
+.fort-view canvas[data-period=sunset]{background:linear-gradient(#ef997c,#ffd3a0 33%,#336578)}

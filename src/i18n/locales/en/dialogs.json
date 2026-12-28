@@ -1,5 +1,6 @@
 {
-  "fort": {"open": "Explore the castle in 3D", "photo": "Show panorama", "left": "Rotate left", "right": "Rotate right", "out": "Zoom out", "in": "Zoom in", "reset": "Reset view", "failed": "3D view unavailable"},
+  "coast": {"31": "Germasogeia reservoir sits in the hills north of the Limassol coast.", "32": "The ruins of ancient Amathus include its agora and harbour structures.", "34": "The hills of Agios Tychonas overlook Limassol Bay.", "35": "Larnaca’s commercial port lies north of the Finikoudes promenade.", "36": "The marina sits beside Limassol’s old port.", "37": "The curving balconies of Del Mar echo the waves of the sea."},
+  "fort": {"open": "Explore in 3D", "photo": "Show panorama", "left": "Rotate left", "right": "Rotate right", "out": "Zoom out", "in": "Zoom in", "reset": "Reset view", "failed": "3D view unavailable"},
   "paphos": {"free": "Available", "rent": "Rent", "next": "After upgrade", "fact": "Paphos Castle guards the entrance to the old harbour. A stone bridge links it to the shore."},
   "rentTable": "Rent per visit",
   "groupProgress": "Set · {{owned}} of {{total}}",

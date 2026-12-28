@@ -3,6 +3,7 @@ import {Scene, HemisphereLight, DirectionalLight, Box3, Vector3} from 'three';
 import {pawn} from '../src/renderers/mediterranean/models.mts';
 import {harbour} from '../src/renderers/mediterranean/harbour.mts';
 import {paphosFort} from "../src/renderers/mediterranean/fort.mts";
+import {landmark} from "../src/renderers/mediterranean/landmarks.mts";
 
 const shapes = new Set();
 for (let index=0;index<6;index++) {
@@ -34,3 +35,32 @@ for (const model of [compact,detailed]) {
   assert.ok(model.geometry.attributes.position.array.every(Number.isFinite));
 }
 console.log('PASS: compact and detailed Paphos geometry');
+
+for (let index=30; index<40; index++) {
+  for (const close of [false,true]) {
+    const model=landmark(index,close);
+    const parts=model.root.children;
+    const positions=()=>parts.map(m=>m.matrix.toArray());
+    model.update(0);
+    model.root.updateMatrixWorld();
+    const initial=positions();
+    model.light('nightfall');
+    model.update(1.13);
+    model.root.updateMatrixWorld();
+    assert.notDeepEqual(positions(),initial,'motion for cell '+index);
+    const colors=parts.map(m=>m.geometry.attributes.color.array.slice());
+    model.mortgage(true);
+    for (const part of parts) {
+      const {position,color}=part.geometry.attributes;
+      assert.ok(position.array.every(Number.isFinite));
+      assert.equal(position.count,color.count);
+      assert.ok(color.array.every((v,i)=>v===color.array[i-i%3]));
+    }
+    model.mortgage(false);
+    parts.forEach((m,i)=>assert.deepEqual(m.geometry.attributes.color.array,colors[i]));
+    scene.add(model.root);
+    model.dispose();
+    assert.equal(model.root.parent,null);
+  }
+}
+console.log('PASS: ten animated landmarks at both detail levels, mortgage and release');

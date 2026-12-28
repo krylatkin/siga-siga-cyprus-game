@@ -16,7 +16,7 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
   const paint = mountClassicBoard(board, onSelect);
   const doc = board.ownerDocument;
   const preview = mountPreview(board);
-  let previousPaphos = "";
+  const previous = new Map<number,string>();
   let scene: HTMLElement | undefined;
 
   function island(snapshot: Snapshot, tilted: boolean, webgl: boolean) {
@@ -90,12 +90,14 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
         const names = cell.tokens.map(token => token.title).filter(Boolean);
         tile.setAttribute('aria-label', [tile.title, ...names].join(' · '));
       }
-      if (webgl && cell.paphos) {
-        const {status, label, full, level} = cell.paphos;
+      if (webgl && cell.landmark) {
+        const {status, label, full, level} = cell.landmark;
         const key = status + ':' + cell.owner?.id;
-        tile.dataset.paphos = status;
-        tile.classList.toggle('paphos-change', !!previousPaphos && key !== previousPaphos);
-        previousPaphos = key;
+        tile.dataset.landmark = status;
+        if(index===15) tile.dataset.paphos = status;
+        if(index===39) price.textContent='−'+cell.amount;
+        tile.classList.toggle('paphos-change', previous.has(index) && key !== previous.get(index));
+        previous.set(index,key);
         badge.replaceChildren();
         badge.className = 'fort';
         badge.setAttribute('aria-hidden', 'true');
@@ -124,7 +126,7 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
 
   return (snapshot: Snapshot, mode: 'classic' | '2d' | '2.5d' | '3d') => {
     preview.hide();
-    if (mode !== '3d' || snapshot.themeKey !== 'classic') previousPaphos = "";
+    if (mode !== '3d' || snapshot.themeKey !== 'classic') previous.clear();
     if (mode !== 'classic') {
       paint({ ...snapshot, center: null });
       island(snapshot, mode === '2.5d', mode === '3d');

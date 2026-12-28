@@ -211,3 +211,64 @@ console.log('PASS: Classic, 2D and 2.5D, auction draft, fallback, movement, paym
   assert.equal(game.storage.get(key),fixture('legacy'));
   console.log('PASS: nine Paphos states and Classic fallback');
 }
+
+{
+  const game = await loadAdapter({storage: new Map([[key, fixture('legacy')]])});
+  const win = game.get('body').ownerDocument.defaultView;
+  win.loadSea = async () => ({mountSea: () => ({configure(){}, paint(){}, dispose(){}})});
+  game.get('[data-mode="3d"]').click();
+  await new Promise(setImmediate);
+  const {engine, get} = game;
+  const assets = engine.state.assets;
+  assert.equal(get('#board').querySelectorAll('[data-landmark]').length,11);
+  function checkCard(index, status, rent) {
+    game.render();
+    const tile = get('[data-cell="'+index+'"]');
+    assert.equal(tile.dataset.landmark, status);
+    tile.click();
+    if (status === 'event') {
+      assert.equal(get('.paphos-summary'), null);
+    } else {
+      assert.equal(get('.paphos-card').dataset.state, status);
+      assert.equal(get('.paphos-summary b').textContent.replace(/\s/g,''), '€'+rent);
+      assert.ok(get('.paphos-fact').textContent.length > 10);
+      assert.equal(!!get('.rents'), index !== 35);
+    }
+    get('#closeDialog').click();
+  }
+  for (const index of [30,33,38,39]) checkCard(index,'event');
+  assert.match(get('[data-cell="39"]').textContent,/−€150/);
+  for (const index of [31,32,34,36,37]) {
+    const group = engine.groupIds(engine.board[index].g);
+    const rents = engine.rentSchedule(index);
+    for (const j of group) Object.assign(assets[j], {owner:null,level:0,mortgage:false});
+    checkCard(index,'free',rents[0]);
+    assets[index].owner = 0;
+    checkCard(index,'owned',rents[0]);
+    for (const j of group) assets[j].owner = 0;
+    checkCard(index,'group',rents[1]);
+    for (let level=1; level<=5; level++) {
+      for (const j of group) assets[j].level = level;
+      checkCard(index,level===5 ? 'resort' : 'villa'+level,rents[level+1]);
+    }
+    for (const j of group) assets[j].level = 0;
+    assets[index].mortgage = true;
+    checkCard(index,'mortgage',0);
+  }
+  checkCard(35,'free',25);
+  assets[35].owner = 0;
+  checkCard(35,'owned',25);
+  assets[6].owner = 0;
+  checkCard(35,'owned',50);
+  assets[35].mortgage = true;
+  checkCard(35,'mortgage',0);
+  game.switchTheme('food');
+  game.render();
+  assert.equal(get('[data-landmark]'),null);
+  game.switchTheme('classic');
+  game.render();
+  assert.equal(get('[data-cell="35"]').dataset.landmark,'mortgage');
+  get('[data-mode="2d"]').click();
+  assert.equal(get('[data-landmark]'),null);
+  console.log('PASS: last ten cells, property levels, transport rent, events and theme change');
+}
