@@ -58,3 +58,10 @@
 .paphos-summary{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;background:#def1e9;border-radius:10px;padding:10px 12px;font-size:14px;color:#08594f}
 .paphos-fact{display:flex;align-items:center;gap:12px;color:#465d60;font-size:14px}
 .paphos-fact:before{content:"";flex:none;width:84px;height:53px;background:url('./assets/paphos/map.svg') center/contain no-repeat}
+.fort-view{margin-top:7px;display:grid;gap:6px}
+.fort-view canvas{display:block;width:100%;height:clamp(210px,35vh,360px);border-radius:14px;background:radial-gradient(ellipse at 50% 40%,#78cfd2,#1a667b 80%);cursor:grab}
+.fort-view canvas:active{cursor:grabbing}
+.fort-tools{display:flex;justify-content:center;gap:6px}
+.fort-tools button{padding:0;width:42px;height:42px;font-size:21px}
+.paphos-card:has(.fort-view canvas) .paphos-photo{height:auto;padding:0;border:0}
+.paphos-card:has(.fort-view canvas) .paphos-photo:before{display:none}

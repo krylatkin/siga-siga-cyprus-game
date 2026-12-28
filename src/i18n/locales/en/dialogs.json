@@ -1,4 +1,5 @@
 {
+  "fort": {"open": "Explore the castle in 3D", "photo": "Show panorama", "left": "Rotate left", "right": "Rotate right", "out": "Zoom out", "in": "Zoom in", "reset": "Reset view", "failed": "3D view unavailable"},
   "paphos": {"free": "Available", "rent": "Rent", "next": "After upgrade", "fact": "Paphos Castle guards the entrance to the old harbour. A stone bridge links it to the shore."},
   "rentTable": "Rent per visit",
   "groupProgress": "Set · {{owned}} of {{total}}",

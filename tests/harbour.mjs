@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {Scene, HemisphereLight, DirectionalLight, Box3, Vector3} from 'three';
 import {pawn} from '../src/renderers/mediterranean/models.mts';
 import {harbour} from '../src/renderers/mediterranean/harbour.mts';
+import {paphosFort} from "../src/renderers/mediterranean/fort.mts";
 
 const shapes = new Set();
 for (let index=0;index<6;index++) {
@@ -23,3 +24,13 @@ const before=scene.children.map(obj=>obj.position.clone());
 port.update(4);
 assert.equal(scene.children.filter((obj,i)=>!obj.position.equals(before[i])).length,5);
 console.log('PASS: six distinct pieces, harbour lighting and five moving models');
+
+const compact=paphosFort(), detailed=paphosFort(true);
+assert.ok(compact.geometry.attributes.position.count < detailed.geometry.attributes.position.count);
+for (const model of [compact,detailed]) {
+  const size=new Box3().setFromObject(model).getSize(new Vector3());
+  assert.ok(size.x<14 && size.z<14 && size.y>4 && size.y<6);
+  assert.equal(model.geometry.attributes.color.count,model.geometry.attributes.position.count);
+  assert.ok(model.geometry.attributes.position.array.every(Number.isFinite));
+}
+console.log('PASS: compact and detailed Paphos geometry');

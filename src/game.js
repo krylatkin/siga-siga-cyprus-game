@@ -341,7 +341,7 @@ function paphosView(index, asset) {
     : level === 5 ? translate('dialogs:manage.resort')
     : level ? translate('dialogs:manage.villas', {count: level}, level)
     : full ? translate('dialogs:inspect.fullGroup') + ' ×2' : '';
-  return { status, label, full, level, redeem: redeem(index),
+  return { status, label, full, level, viewFort: sea?.viewFort, redeem: redeem(index),
     next: full && level < 5 ? engine.rentSchedule(index)[level + 2] : null };
 }
 

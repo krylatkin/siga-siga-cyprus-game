@@ -1,14 +1,45 @@
 import { useTranslation } from 'react-i18next';
 import { cellName } from '../i18n/presentation.mts';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { DialogHeader } from './DialogHeader.tsx';
 
 type CloseAndMoney = Readonly<{ onClose: () => void; formatMoney: (amount: number) => string }>;
 
+type Viewer = typeof import('../renderers/mediterranean/fort-view.mts').viewFort;
+
+function CastleView({mount}: {mount: Viewer}) {
+  const {t}=useTranslation('dialogs');
+  const view=useRef<ReturnType<Viewer> | null>(null);
+  const [open,setOpen]=useState(false);
+  const [failed,setFailed]=useState(false);
+  const attach=useRef((canvas:HTMLCanvasElement | null)=>{
+    if(!canvas) return;
+    try {
+      const current=mount(canvas,()=>setFailed(true));
+      view.current=current;
+      return ()=>{current.dispose(); view.current=null;};
+    } catch { setFailed(true); }
+  });
+  if(failed) return <small role="status">{t('fort.failed')}</small>;
+  return <div className="fort-view">
+    <button className="secondary" aria-expanded={open} onClick={()=>setOpen(!open)}>
+      {t(open?'fort.photo':'fort.open')}
+    </button>
+    {open && <>
+      <canvas ref={attach.current} aria-label={t('fort.open')}/>
+      <div className="fort-tools">
+        {Object.entries({left:'↶',right:'↷',out:'−',in:'+',reset:'⟲'}).map(([key,icon])=>
+          <button key={key} aria-label={t('fort.'+key)} title={t('fort.'+key)}
+            onClick={()=>view.current?.change(key)}>{icon}</button>)}
+      </div>
+    </>}
+  </div>;
+}
+
 type InspectCell = Readonly<
   | { kind: 'property' | 'transport' | 'utility'; price: number; owner: string | null; mortgage: number;
     mortgaged: boolean; ownerColor?: string;
-    paphos?: {status: string; label: string; next: number | null; redeem: number};
+    paphos?: {viewFort?: Viewer; status: string; label: string; next: number | null; redeem: number};
     managed: ManagedProperty | null; onAction: ManageDialogProps['onAction'];
     purchase: { auctions: boolean; affordable: boolean; choose(type: 'buy' | 'auction'): void } | null;
     property: Readonly<{ group: number; rents: number[]; buildPrice: number; current: number | null; owned: number; total: number }> | null }
@@ -34,6 +65,7 @@ export function InspectDialog({ index, theme, color, cell, onClose, formatMoney 
         <div className="paphos-photo">
           <strong>{cell.mortgaged && '🔒 '}{[cell.owner, paphos.label].filter(Boolean).join(' · ')}</strong>
         </div>
+        {paphos.viewFort && <CastleView mount={paphos.viewFort}/>}
         <div className="paphos-summary">
           <span>{t(cell.owner ? 'paphos.rent' : 'inspect.regularRent')} <b>{formatMoney(cell.owner ? property.current ?? 0 : property.rents[0])}</b></span>
           {paphos.next !== null && <span>{t('paphos.next')} <b>{formatMoney(paphos.next)}</b></span>}

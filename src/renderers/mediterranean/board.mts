@@ -1,3 +1,5 @@
+import { paphosFort } from './fort.mts';
+import { viewFort } from './fort-view.mts';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { tileRect, tileCenter } from '../classic/geometry.mts';
@@ -151,6 +153,8 @@ export function mountSea(board: HTMLElement, failed: () => void) {
   observer.observe(board);
   let variant = 0;
   let rolling = false;
+  let castle: ReturnType<typeof paphosFort> | undefined;
+  let colors: Float32Array | undefined;
   function paint(snapshot: Snapshot) {
     const color = board.ownerDocument.body.dataset.diceColor;
     enamel.color.set(color==='coral'?'#d34835':color==='onyx'?'#202337':color==='lagoon'?'#097880':'#fff4d7');
@@ -160,6 +164,7 @@ export function mountSea(board: HTMLElement, failed: () => void) {
       cube.position.set(i?5.3:-5.3,4.15,1);
       cube.quaternion.copy(faceUp(snapshot.dice[i] || (i?5:3)));
     });
+    if (castle) castle.visible=false;
     for(const {piece} of pieces.values()) piece.visible=false;
     snapshot.cells.forEach((cell,i)=>{
       const {batch,slot}=tiles[i];
@@ -167,6 +172,29 @@ export function mountSea(board: HTMLElement, failed: () => void) {
       batch.instanceColor!.needsUpdate=true;
       const [x,z] = tileCenter(i);
       const n = cell.tokens?.length ?? 0;
+      if (cell.paphos && !n) {
+        if (!castle) {
+          castle=paphosFort();
+          castle.scale.setScalar(.43);
+          castle.rotation.y=.46;
+          colors=new Float32Array(castle.geometry.attributes.color.array);
+          scene.add(castle);
+        }
+        castle.visible=true;
+        castle.position.set(x-50-3.3,.16,z-50+(cell.owner ? -.2 : .34));
+        const tint=castle.geometry.attributes.color;
+        if (colors && castle.userData.mortgaged !== !!cell.owner?.mortgaged) {
+          castle.userData.mortgaged=!!cell.owner?.mortgaged;
+          tint.array.set(colors);
+          if(cell.owner?.mortgaged) {
+            for(let k=0;k<tint.count;k++) {
+              const grey=(tint.getX(k)+tint.getY(k)+tint.getZ(k))/3;
+              tint.setXYZ(k,grey,grey,grey);
+            }
+          }
+          tint.needsUpdate=true;
+        }
+      }
       cell.tokens?.forEach((token,j)=>{
         let model=pieces.get(token.index);
         if(!model) {
@@ -244,5 +272,5 @@ export function mountSea(board: HTMLElement, failed: () => void) {
     }
   }
   resize();
-  return {paint,dispose,roll,move,configure};
+  return {paint,dispose,roll,move,configure,viewFort};
 }
