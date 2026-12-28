@@ -21,6 +21,9 @@ for (const section of ['graphics', 'motionTab', 'soundTab']) {
   await new Promise(setImmediate);
   assert.equal(get('#group-' + section).hidden, false);
 }
+assert.equal(get('body').dataset.weather, 'clearSky');
+await changeControl('#pref-weather', 'shower');
+assert.equal(get('body').dataset.weather, 'shower');
 await changeControl("#pref-daylight", "sunset");
 await changeControl("#pref-diceColor", "lagoon");
 await changeControl('#pref-volume', 35);
@@ -53,6 +56,7 @@ const game = await loadAdapter({ storage, menu: true });
 assert.equal(game.timers.size, 0);
 game.get('#menuSettings').click();
 assert.equal(game.get('#pref-volume').value, '35');
+assert.equal(game.get('#pref-weather').value, 'shower');
 game.get('#applyControls').click();
 game.get('#menuNew').click();
 game.get('#closeDialog').click();

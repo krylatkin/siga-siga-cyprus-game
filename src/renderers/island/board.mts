@@ -28,6 +28,20 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
       scene.setAttribute('aria-hidden', 'true');
       // Only bundled artwork goes through the HTML parser.
       scene.innerHTML = tilted ? archipelago : harbour;
+      const weather = doc.createElement('div');
+      weather.className = 'rain';
+      // Water locations in each illustration. Decorative effects never draw game randomness.
+      const water = tilted
+        ? [[10,43],[85,70],[36,82],[68,74],[51,91],[90,32],[17,32],[27,71],[59,80],[77,91]]
+        : [[24,72],[46,68],[74,71],[54,59],[36,78],[65,75],[50,84],[71,64],[20,79],[43,86]];
+      water.forEach(([x, y], i) => {
+        const ring = doc.createElement('i');
+        ring.style.left = x + '%';
+        ring.style.top = y + '%';
+        ring.style.animationDelay = -(i * .37) + 's';
+        weather.append(ring);
+      });
+      scene.append(weather);
       scene.append(doc.createElement('strong'), doc.createElement('small'));
       board.append(scene);
     }
