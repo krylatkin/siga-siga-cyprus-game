@@ -17,9 +17,11 @@
   let scale = 1, current = null, pinch = null, suppressClickUntil = 0, compact = false;
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
   const bounds = () => viewport.getBoundingClientRect();
-  const actualWidth = () => boardEl.getBoundingClientRect().width || viewport.clientWidth || 1;
+  const tilted = () => boardEl.dataset.graphics === '2.5d';
+  const actualWidth = () => (tilted() ? boardEl.parentElement : boardEl).getBoundingClientRect().width || viewport.clientWidth || 1;
   function paintZoom() {
     viewport.dataset.zoom = String(scale);
+    viewport.style.setProperty('--stage-width', (scale * 100) + '%');
     boardEl.style.setProperty('--board-width', (scale * 100) + '%');
     minus.disabled = scale <= 1;
     plus.disabled = scale >= 3;
@@ -66,7 +68,16 @@
     if (!force && typeof preferences !== 'undefined' && !preferences.follow) return;
     if (scale === 1 || pinch || !Number.isInteger(index)) return;
     const [x,y] = tileCenter(index);
-    const w = actualWidth(), left = x*w/100, top = y*w/100;
+    const w = actualWidth();
+    let left = x*w/100, top = y*w/100;
+    if (tilted()) {
+      // The perspective shortens the far edge. Follow the projected hit target.
+      const cell = boardEl.querySelector('[data-cell="' + index + '"]');
+      if (!cell) return;
+      const rect = cell.getBoundingClientRect(), view = bounds();
+      left = viewport.scrollLeft + rect.left + rect.width / 2 - view.left;
+      top = viewport.scrollTop + rect.top + rect.height / 2 - view.top;
+    }
     // Leave the token visible, only moving the camera when it approaches an edge.
     const inset = Math.min(35,viewport.clientWidth * .12);
     if (!force && left >= viewport.scrollLeft+inset && left <= viewport.scrollLeft+viewport.clientWidth-inset &&

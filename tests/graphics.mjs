@@ -19,6 +19,20 @@ assert.equal(get('#bidVal'), bid);
 assert.equal(bid.value, '25');
 assert.equal(JSON.stringify(engine.state), snapshot);
 assert.equal(storage.get(key), fixture('auction'));
+get('[data-mode="2.5d"]').click();
+assert.equal(get('#board').dataset.graphics, '2.5d');
+assert.equal(get('#board').querySelectorAll('.lot').length, 40);
+assert.ok(get('.harbour #lagoon'));
+assert.equal(get('.harbour #bay'), null);
+assert.equal(get('#bidVal'), bid);
+assert.equal(bid.value, '25');
+assert.equal(JSON.stringify(engine.state), snapshot);
+assert.equal(storage.get(key), fixture('auction'));
+const terrace = await loadAdapter({ storage });
+assert.equal(terrace.get('#board').dataset.graphics, '2.5d');
+terrace.get('[data-mode="2d"]').click();
+assert.ok(terrace.get('.harbour #bay'));
+assert.equal(terrace.get('.harbour #lagoon'), null);
 get('#settingsBtn').click();
 await changeControl('#pref-graphics', 'classic');
 get('#applyControls').click();
@@ -36,8 +50,9 @@ assert.equal(storage.get(key), fixture('card'));
 card.get('#card').click();
 assert.equal(card.engine.state.players[0].cash, 1650);
 
-for (const during of ['dice', 'movement']) {
-  const saved = new Map([[key, fixture('legacy')], ['siga-controls', '{"graphics":"2d"}']]);
+for (const during of ['dice', 'movement', 'terrace']) {
+  const graphics = during === 'terrace' ? '2.5d' : '2d';
+  const saved = new Map([[key, fixture('legacy')], ['siga-controls', JSON.stringify({ graphics })]]);
   let writes = 0;
   saved.set = (k, v) => {
     if (k === key) writes++;
@@ -150,4 +165,16 @@ for (const options of [{}, { animation: 'fast' }, { effects: false }, { animatio
     assert.equal(die.querySelectorAll('.die-cube circle').length, 21);
   }
 }
-console.log('PASS: graphics, effects, districts, active bidder, six tokens, daylight and dice.');
+{
+  const storage = new Map([[key, fixture('auction')]]);
+  const game = await loadAdapter({ storage });
+  const window = game.get('body').ownerDocument.defaultView;
+  window.CSS = { supports: () => false };
+  window.alert = () => {};
+  window.console = { ...window.console, error() {} };
+  game.get('[data-mode="2.5d"]').click();
+  assert.equal(game.get('#board').dataset.graphics, 'classic');
+  assert.equal(JSON.parse(storage.get('siga-controls')).graphics, 'classic');
+  assert.equal(storage.get(key), fixture('auction'));
+}
+console.log('PASS: Classic, 2D and 2.5D, auction draft, fallback, movement, payment, districts and lighting.');

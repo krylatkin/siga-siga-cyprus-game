@@ -29,7 +29,7 @@ export async function animateClassicMotion(
   marker.className = 'moving-token';
   marker.append(createClassicToken(document, token, 'big'));
 
-  const island = board.dataset.graphics === '2d';
+  const island = board.dataset.graphics === '2d' || board.dataset.graphics === '2.5d';
   let last: HTMLElement | null = null;
   function position(index: number) {
     const [left, top] = tileCenter(index);

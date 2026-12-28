@@ -34,7 +34,7 @@ export function ControlsDialog(props: ControlsProps & { onClose: () => void }) {
         props.onPreference(key, event.target.value);
       }}>
         {props.choices[key].map(value => <option key={value} value={value}>
-          {key === 'graphics' ? (value === '2d' ? '2D' : 'Classic') : t(value)}
+          {key === 'graphics' ? (value === 'classic' ? 'Classic' : value.toUpperCase()) : t(value)}
         </option>)}
       </select>
     </label>;

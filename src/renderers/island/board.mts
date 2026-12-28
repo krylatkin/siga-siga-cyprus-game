@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { mountPreview } from './preview.mts';
+import { archipelago, terraceLot } from './terrace.mts';
 import { district } from './district.mts';
 import harbour from './harbour.svg?raw';
 import { mountClassicBoard, type ClassicBoardSnapshot } from '../classic/board.mts';
@@ -16,13 +17,17 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
   const preview = mountPreview(board);
   let scene: HTMLElement | undefined;
 
-  function island(snapshot: Snapshot) {
+  function island(snapshot: Snapshot, tilted: boolean) {
+    if (scene && board.dataset.graphics !== (tilted ? '2.5d' : '2d')) {
+      scene.remove();
+      scene = undefined;
+    }
     if (!scene) {
       scene = doc.createElement('div');
       scene.className = 'harbour';
       scene.setAttribute('aria-hidden', 'true');
       // Only bundled artwork goes through the HTML parser.
-      scene.innerHTML = harbour;
+      scene.innerHTML = tilted ? archipelago : harbour;
       scene.append(doc.createElement('strong'), doc.createElement('small'));
       board.append(scene);
     }
@@ -40,7 +45,7 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
         tile.dataset.group = String(cell.group);
         tile.dataset.level = String(level);
         badge.className = 'district';
-        badge.innerHTML = district(cell.group, level, !!cell.owner);
+        badge.innerHTML = tilted ? terraceLot(level, !!cell.owner) : district(cell.group, level, !!cell.owner);
       } else {
         badge.textContent = index === 16 || index === 35 ? '⚓︎' : index === 29 ? '≈' : icons[cell.kind] ?? '';
       }
@@ -70,11 +75,11 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
     });
   }
 
-  return (snapshot: Snapshot, mode: 'classic' | '2d') => {
+  return (snapshot: Snapshot, mode: 'classic' | '2d' | '2.5d') => {
     preview.hide();
-    if (mode === '2d') {
+    if (mode !== 'classic') {
       paint({ ...snapshot, center: null });
-      island(snapshot);
+      island(snapshot, mode === '2.5d');
     } else {
       board.querySelectorAll('.landing').forEach(ring => ring.remove());
       scene?.remove();
