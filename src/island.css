@@ -268,14 +268,12 @@ body:is([data-weather=drizzle],[data-weather=shower]) .harbour :is(.sun-disc,.st
 
 .board .tile[data-paphos] .lot-label{grid-template-columns:6cqi minmax(0,1fr);padding-left:1.55cqi}
 .board .tile[data-paphos] .fort{position:relative;height:5.8cqi;width:100%;display:block}
-.fort:before{content:"";position:absolute;inset:0;background:url('./assets/paphos/fort.webp') center/contain no-repeat}
 .paphos-flag{position:absolute;top:0;left:-.28cqi;color:white;background:var(--holder);border-left:.21cqi solid #b37929;font:bold 1.18cqi/1.82cqi sans-serif;width:2.28cqi;padding-right:.3cqi;clip-path:polygon(0 0,100% 35%,75% 100%,0 100%)}
 .paphos-buildings{display:flex;justify-content:center;position:absolute;left:0;right:0;bottom:0;gap:.12cqi;font:800 2.45cqi/1 sans-serif;color:#ffd542;filter:drop-shadow(0 .15cqi .12cqi #51330a)}
 .paphos-buildings i{width:1.42cqi;height:1.61cqi;background:url('./assets/paphos/villa.svg') center/contain no-repeat}
 [data-paphos=resort] .paphos-buildings{height:3.1cqi;background:url('./assets/paphos/resort.svg') center/contain no-repeat}
 .board .tile[data-paphos=group]{outline:.31cqi solid #efb533;outline-offset:-.42cqi}
 .board .tile[data-paphos=mortgage] .lot-label{filter:none}
-[data-paphos=mortgage] .fort:before{filter:grayscale(1)}
 .board .tile[data-paphos][data-owner] .lot-label{transform:translateY(-.55cqi)}
 .board .tile[data-paphos] .lot-label strong{font-size:1.33cqi}
 @media(prefers-reduced-motion:no-preference){
