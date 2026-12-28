@@ -89,3 +89,19 @@ test('test mode isolates changes and restricts debug commands', () => {
   assert.equal(session.exitTest(),false);
   reject({type:'debugBalance',player:0,amount:200});
 });
+
+test('reject invalid rules before replacing a match and persist a limited match winner', () => {
+  const { engine, send, writes, reject } = setup();
+  engine.restore(fixture('legacy'));
+  const rules = { cash: 1000, salary: 0, rounds: 5, scoring: 'cash', auctions: false, extraRoll: false };
+  const start = { type: 'new', theme: 'classic', players: ['A', 'B'], rules };
+  reject({ ...start, rules: { ...rules, rounds: -1 } });
+  assert.ok(send(start).ok);
+  engine.state.round = 5;
+  engine.state.cur = 1;
+  engine.state.phase = 'end';
+  assert.ok(send({ type: 'next' }).ok);
+  assert.equal(writes.at(-1).winner, 0);
+  assert.equal(writes.at(-1).phase, 'won');
+  reject({ type: 'next' });
+});

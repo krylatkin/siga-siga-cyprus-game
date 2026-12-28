@@ -6,7 +6,7 @@ import { LanguagePreference } from './LanguagePreference.tsx';
 
 type Setting = 'ambience' | 'weather' | 'daylight' | 'diceColor' | 'graphics' | 'animation' | 'speed' | 'sound';
 type Mode = 'manual' | 'simple' | 'full';
-type Preferences = Record<Setting, string> & { volume: number; ambienceVolume: number; follow: boolean; ambient: boolean; effects: boolean };
+type Preferences = Record<Setting, string> & { volume: number; ambienceVolume: number; follow: boolean; ambient: boolean; effects: boolean; cinematic: boolean };
 const sections = ['gameTab', 'graphics', 'soundTab', 'motionTab'] as const;
 export type ControlsProps = {
   choices: Record<Setting, readonly string[]>;
@@ -40,7 +40,7 @@ export function ControlsDialog(props: ControlsProps & { onClose: () => void }) {
       </select>
     </label>;
   }
-  function toggle(key: 'follow' | 'ambient' | 'effects') {
+  function toggle(key: 'follow' | 'ambient' | 'effects' | 'cinematic') {
     return <label className="pref-switch">{t(key)}
       <input type="checkbox" id={'pref-' + key} defaultChecked={props.initial[key]}
         onChange={event => props.onPreference(key, event.target.checked)} />
@@ -104,6 +104,7 @@ export function ControlsDialog(props: ControlsProps & { onClose: () => void }) {
         {select('animation')}
         {toggle('ambient')}
         {toggle('effects')}
+        {toggle('cinematic')}
       </section>
       <button id="applyControls" className="wide" onClick={() => props.onApply(mode, player)}>{t('done')}</button>
     </div>

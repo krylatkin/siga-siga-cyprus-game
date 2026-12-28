@@ -5,19 +5,56 @@ export function snapshotEvents(state: GameState) {
     cash: state.players.map(player => player.cash),
     levels: state.assets.map(asset => asset.level),
     phase: state.phase,
+    lot: state.phase === 'buy' ? state.players[state.cur].pos : state.auction?.j,
   };
 }
 
 // A receipt belongs to one accepted command. Never reconstruct it from saved history.
 export function createGameEffects(doc: Document, money: (amount: number) => string) {
   const active = new Set<Animation>();
+  let shot: Animation | undefined;
+  function stopCamera() {
+    shot?.cancel();
+    shot = undefined;
+  }
+  doc.addEventListener('click', stopCamera, true);
+  doc.addEventListener('wheel', stopCamera, { passive: true });
+  doc.addEventListener('touchmove', stopCamera, { passive: true });
+  doc.addEventListener('keydown', stopCamera);
+  doc.defaultView?.addEventListener('resize', stopCamera);
+
+  function focus(index: number, scale: number) {
+    const board = doc.getElementById('board');
+    if (!board || board.dataset.graphics === 'classic') return;
+    const cell = board.querySelector<HTMLElement>('[data-cell="' + index + '"]');
+    const stage = board.dataset.graphics === '2.5d' ? board.parentElement : board;
+    const dialog = doc.querySelector('dialog[open]');
+    // Keep an open property dialog in place. Focus its illustration or property row.
+    const surface = dialog ? dialog.querySelector<HTMLElement>('.deed-art svg') ??
+      dialog.querySelector<HTMLElement>('[data-j="' + index + '"]')?.closest<HTMLElement>('.mgrow') : stage;
+    if (!surface || !cell || (!dialog && doc.getElementById('boardViewport')?.dataset.zoom !== '1')) return;
+    const bounds = surface.getBoundingClientRect();
+    const target = dialog ? bounds : cell.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const origin = (target.left - bounds.left + target.width / 2) + 'px ' +
+      (target.top - bounds.top + target.height / 2) + 'px';
+    const base = { transformOrigin: origin, transform: 'scale(1)' };
+    const close = { transformOrigin: origin, transform: dialog ? 'scale(1.05)' : 'scale(1.48)' };
+    shot = surface.animate([
+      { ...base, easing: 'ease-in-out' }, { ...close, offset: .36 },
+      { ...close, offset: .62, easing: 'ease-in-out' }, base,
+    ], 1550 * scale);
+  }
+
   function clear() {
+    stopCamera();
     active.forEach(animation => animation.cancel());
     active.clear();
     doc.querySelectorAll('.game-fx').forEach(element => element.remove());
   }
 
-  function show(before: ReturnType<typeof snapshotEvents>, state: GameState, scale: number) {
+  function show(before: ReturnType<typeof snapshotEvents>, state: GameState, scale: number, cinematic = false) {
+    stopCamera();
     if (!scale || !doc.body.animate || doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const host = doc.querySelector('dialog[open]') ?? doc.body;
     function play(element: Element | null, frames: Keyframe[], duration: number, speed = scale) {
@@ -80,8 +117,13 @@ export function createGameEffects(doc: Document, money: (amount: number) => stri
         { opacity: 1, transform: 'translateY(0)', offset: .92 }, { opacity: 0, transform: 'translateY(-22px)' },
       ], 4500, 1);
     }
+    if (cinematic && before.lot != null) {
+      const buyer = state.assets[before.lot].owner;
+      if (buyer !== null && before.cash[buyer] - state.players[buyer].cash >= 300) focus(before.lot, scale);
+    }
     state.assets.forEach((asset, index) => {
       if (asset.level <= before.levels[index]) return;
+      if (cinematic && asset.level === 5) { focus(index, scale); return; }
       const target = doc.querySelector('.deed-art svg') ?? doc.querySelector('[data-cell="' + index + '"] .owner');
       play(target, [{ transform: 'translateY(16px) scale(.5)' }, { transform: 'scale(1.13)' }, { transform: 'scale(1)' }], 520);
     });
@@ -105,5 +147,5 @@ export function createGameEffects(doc: Document, money: (amount: number) => stri
     }
   }
 
-  return { show, clear };
+  return { show, clear, stopCamera };
 }

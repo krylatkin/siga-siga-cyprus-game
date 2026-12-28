@@ -13,13 +13,13 @@ const choices = {
   ambience: ['silentIsland', 'adaptive', 'surf', 'rain', 'crickets'],
   sound: ['classic', 'soft', 'wood'],
 };
-const preferences = { ambience: 'silentIsland', ambienceVolume: 35, weather: 'clearSky', daylight: 'cycle', diceColor: 'ivory', volume: 100, follow: true, ambient: true, effects: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
+const preferences = { ambience: 'silentIsland', ambienceVolume: 35, weather: 'clearSky', daylight: 'cycle', diceColor: 'ivory', volume: 100, follow: true, cinematic: true, ambient: true, effects: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
 try {
   const saved = JSON.parse(localStorage.getItem('siga-controls'));
   for (const key of ['volume', 'ambienceVolume']) {
     if (Number.isInteger(saved?.[key]) && saved[key] >= 0 && saved[key] <= 100) preferences[key] = saved[key];
   }
-  for (const key of ['follow', 'ambient', 'effects']) if (typeof saved?.[key] === 'boolean') preferences[key] = saved[key];
+  for (const key of ['follow', 'ambient', 'effects', 'cinematic']) if (typeof saved?.[key] === 'boolean') preferences[key] = saved[key];
   for (const [key, values] of Object.entries(choices)) {
     if (values.includes(saved?.[key])) preferences[key] = saved[key];
   }
@@ -49,7 +49,7 @@ function dispatchWithEffects(command) {
 function presentEvents() {
   const events = pendingEvents;
   pendingEvents = null;
-  if (events && engine.state) gameEffects.show(events.before, engine.state, events.scale);
+  if (events && engine.state) gameEffects.show(events.before, engine.state, events.scale, preferences.cinematic);
 }
 
 function clearEvents() {
@@ -62,6 +62,7 @@ const { perform, onEvent } = createActionRunner({
   setBusy(value) {
     busy = value;
     if (value) {
+      gameEffects.stopCamera();
       actionFailed = false;
       session.cancelBot();
       document.body.classList.add('game-busy');
