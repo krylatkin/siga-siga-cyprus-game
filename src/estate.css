@@ -49,3 +49,12 @@
 .cash-fx .loss{color:#ffb29c}
 .cash-fx b{position:absolute;top:-10px;left:50%;opacity:0;text-align:center;width:22px;line-height:22px;border-radius:50%;background:#ffcf61;color:#804b0d}
 .victory-fx{width:7px;height:13px;border-radius:2px}
+
+.paphos-photo{position:relative;display:flex;align-items:end;padding:12px;height:clamp(115px,23vh,232px);border-radius:14px;overflow:hidden;border-top:5px solid var(--lot)}
+.paphos-photo:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 62%,#12294091),url('./assets/paphos/harbour.webp') center 53%/cover}
+.paphos-photo strong{position:relative;max-width:100%;overflow-wrap:anywhere;border-radius:20px;background:#fffcf2;color:#123849;padding:6px 12px;border-left:7px solid var(--owner,#149276)}
+[data-state=mortgage] .paphos-photo:before{filter:grayscale(.9) brightness(.77)}
+[data-state=mortgage] .paphos-photo strong{color:#982c25}
+.paphos-summary{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;background:#def1e9;border-radius:10px;padding:10px 12px;font-size:14px;color:#08594f}
+.paphos-fact{display:flex;align-items:center;gap:12px;color:#465d60;font-size:14px}
+.paphos-fact:before{content:"";flex:none;width:84px;height:53px;background:url('./assets/paphos/map.svg') center/contain no-repeat}

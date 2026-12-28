@@ -8,6 +8,7 @@ type CloseAndMoney = Readonly<{ onClose: () => void; formatMoney: (amount: numbe
 type InspectCell = Readonly<
   | { kind: 'property' | 'transport' | 'utility'; price: number; owner: string | null; mortgage: number;
     mortgaged: boolean; ownerColor?: string;
+    paphos?: {status: string; label: string; next: number | null; redeem: number};
     managed: ManagedProperty | null; onAction: ManageDialogProps['onAction'];
     purchase: { auctions: boolean; affordable: boolean; choose(type: 'buy' | 'auction'): void } | null;
     property: Readonly<{ group: number; rents: number[]; buildPrice: number; current: number | null; owned: number; total: number }> | null }
@@ -27,9 +28,19 @@ export function InspectDialog({ index, theme, color, cell, onClose, formatMoney 
   const { t } = useTranslation(['dialogs', 'themes', 'board']);
   let details: ReactNode;
   if ('price' in cell) {
-    const { property, purchase } = cell;
+    const { property, purchase, paphos } = cell;
     details = <div className="deed" style={{ '--lot': color, '--owner': cell.ownerColor } as CSSProperties}>
-      <div className={'deed-art ' + cell.kind} aria-hidden="true">
+      {paphos && property ? <section className="paphos-card" data-state={paphos.status}>
+        <div className="paphos-photo">
+          <strong>{cell.mortgaged && '🔒 '}{[cell.owner, paphos.label].filter(Boolean).join(' · ')}</strong>
+        </div>
+        <div className="paphos-summary">
+          <span>{t(cell.owner ? 'paphos.rent' : 'inspect.regularRent')} <b>{formatMoney(cell.owner ? property.current ?? 0 : property.rents[0])}</b></span>
+          {paphos.next !== null && <span>{t('paphos.next')} <b>{formatMoney(paphos.next)}</b></span>}
+          {cell.mortgaged && <span>{t('manage.redeemFor', {amount:formatMoney(paphos.redeem)})}</span>}
+          {!cell.owner && <span>{t('inspect.fullGroup')} <b>{formatMoney(property.rents[1])}</b></span>}
+        </div>
+      </section> : <div className={'deed-art ' + cell.kind} aria-hidden="true">
         {cell.kind === 'property' ? <svg viewBox="0 0 180 100">
           <path fill="#fff4d8" d="M17 96V48h46V27h67v28h34v41z"/>
           <path fill="#e1af77" d="M105 27h25v28h-25zm27 28h32v41h-32zM17 48h30v48H17z"/>
@@ -37,7 +48,7 @@ export function InspectDialog({ index, theme, color, cell, onClose, formatMoney 
           <path fill="#165666" d="M73 40h10v13H73zm17 0h10v13H90zM26 61h11v18H26zm25 0h10v18H51zm21 35V76a11 11 0 0 1 22 0v20zm40-28h10v13h-10zm29 0h10v13h-10z"/>
           <path stroke="#fff4d8" strokeWidth="5" d="M7 96h166"/>
         </svg> : <span>{cell.kind === 'transport' ? ([16,35].includes(index) ? '⚓' : '✈') : index === 29 ? '💧' : '⚡'}</span>}
-      </div>
+      </div>}
       <div className="deed-facts">
         <Stat label={t('inspect.price')} value={formatMoney(cell.price)} />
         <Stat label={t('inspect.owner')} value={cell.owner ?? t('inspect.bank')} />
@@ -66,6 +77,7 @@ export function InspectDialog({ index, theme, color, cell, onClose, formatMoney 
         <button disabled={!purchase.affordable} onClick={() => purchase.choose('buy')}>{t('game:buy', { price: formatMoney(cell.price) })}</button>
         <button className="secondary" onClick={() => purchase.choose('auction')}>{t(purchase.auctions ? 'game:auction' : 'game:skipBuy')}</button>
       </div>}
+      {paphos && <p className="paphos-fact">{t('paphos.fact')}</p>}
     </div>;
   } else {
     const amount = cell.kind === 'tax' || cell.kind === 'start' ? cell.amount : 50;
