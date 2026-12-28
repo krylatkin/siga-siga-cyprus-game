@@ -4,6 +4,7 @@ const $=s=>document.querySelector(s), money=formatMoney, esc=s=>String(s).replac
 const soundEffects = createSoundEffects();
 const sfx = soundEffects.play;
 const choices = {
+  quality: ['autoQuality','eco','medium','high','ultra'],
   graphics: ['classic', '2d', '2.5d', '3d'],
   weather: ['clearSky', 'drizzle', 'shower'],
   daylight: ['cycle', 'morning', 'daytime', 'sunset', 'nightfall'],
@@ -13,7 +14,7 @@ const choices = {
   ambience: ['silentIsland', 'adaptive', 'surf', 'rain', 'crickets'],
   sound: ['classic', 'soft', 'wood'],
 };
-const preferences = { ambience: 'silentIsland', ambienceVolume: 35, weather: 'clearSky', daylight: 'cycle', diceColor: 'ivory', volume: 100, follow: true, cinematic: true, ambient: true, effects: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
+const preferences = { quality: 'autoQuality', ambience: 'silentIsland', ambienceVolume: 35, weather: 'clearSky', daylight: 'cycle', diceColor: 'ivory', volume: 100, follow: true, cinematic: true, ambient: true, effects: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
 try {
   const saved = JSON.parse(localStorage.getItem('siga-controls'));
   for (const key of ['volume', 'ambienceVolume']) {
@@ -312,7 +313,10 @@ function paintSea(snapshot) {
     sea = undefined;
     return;
   }
-  if (sea) return sea.paint(snapshot);
+  if (sea) {
+    sea.configure(preferences);
+    return sea.paint(snapshot);
+  }
   if (loadingSea) return;
   const request = loadingSea = loadSea();
   request.then(({ mountSea }) => {
@@ -745,6 +749,7 @@ function openControls(opener) {
       if (key === 'animation') document.body.dataset.animation = value;
       if (value !== 'mute') preferences[key] = value;
       if (key === 'daylight') paintDaylight();
+      if (['quality','daylight','ambient','animation','cinematic'].includes(key)) sea?.configure(preferences);
       if (key === 'weather' || key === 'ambience') updateIslandSound();
       if (key === 'sound') {
         soundEffects.profile = preferences.sound;
