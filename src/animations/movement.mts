@@ -54,10 +54,11 @@ export async function animateClassicMotion(
         last = board.querySelector<HTMLElement>(`[data-cell="${index}"]`);
         last?.classList.add('trail');
         marker.firstElementChild?.animate?.([
+          { transform: 'translateY(0)', easing: 'ease-out' },
+          { transform: 'translateY(-45%) scale(1.08)', offset: .45, easing: 'ease-in' },
+          { transform: 'translateY(4%) scale(1.08,.91)', offset: .89 },
           { transform: 'translateY(0)' },
-          { transform: 'translateY(-32%) scale(1.12)' },
-          { transform: 'translateY(0)' },
-        ], { duration: speed * run.scale, easing: 'ease-in-out' });
+        ], { duration: speed * run.scale });
       }
       position(index);
       step();

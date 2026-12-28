@@ -4,7 +4,7 @@ import { district } from './district.mts';
 import harbour from './harbour.svg?raw';
 import { mountClassicBoard, type ClassicBoardSnapshot } from '../classic/board.mts';
 
-type Snapshot = ClassicBoardSnapshot & { brand: string; subtitle: string };
+type Snapshot = ClassicBoardSnapshot & { brand: string; subtitle: string; activeToken: number | null };
 const icons: Record<string, string> = {
   start: '➜', transport: '✈︎', utility: 'ϟ', chance: '?', daily: '✉︎',
   beach: '☀︎', tax: '€', migration: '⚑', inspect: '☷',
@@ -57,6 +57,14 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
         tile.classList.toggle('pledged', cell.owner.mortgaged);
         tile.title += ' · ' + tile.querySelector('.owner')!.textContent;
         tile.setAttribute('aria-label', tile.title);
+      }
+      if (cell.tokens?.length) {
+        const markers = tile.querySelector<HTMLElement>('.markers')!;
+        markers.dataset.count = String(cell.tokens.length);
+        const actor = markers.querySelector<HTMLElement>(`[data-token="${snapshot.activeToken}"]`);
+        actor?.classList.add('acting-token');
+        const names = cell.tokens.map(token => token.title).filter(Boolean);
+        tile.setAttribute('aria-label', [tile.title, ...names].join(' · '));
       }
       if (cell.preview) preview.bind(tile, cell.preview);
     });

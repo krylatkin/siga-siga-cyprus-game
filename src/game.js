@@ -267,6 +267,7 @@ function renderBoard(state, player) {
   select.value = themeKey;
   select.disabled = busy;
   const snapshot = {
+    activeToken: state && state.phase !== 'won' ? state.players[actingIndex()]?.token : null,
     brand: translate('common:brand'),
     subtitle: themeText(themeKey, 'title'),
     themeKey,
