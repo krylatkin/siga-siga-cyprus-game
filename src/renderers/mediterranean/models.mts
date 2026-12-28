@@ -1,89 +1,7 @@
+import { Sculpture } from "./sculpt.mts";
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { normals, size } from './throw.mts';
-
-// Bake the waterfront into one coloured mesh, including reflections and lamps.
-export function harbour() {
-  const parts: T.BufferGeometry[] = [];
-  function add(shape: T.BufferGeometry, color: string, x: number, y: number, z: number) {
-    const part = shape.index ? shape.toNonIndexed() : shape;
-    const c = new T.Color(color);
-    const colors = new Float32Array(part.attributes.position.count * 3);
-    for (let i=0; i<colors.length; i+=3) c.toArray(colors, i);
-    part.setAttribute('color', new T.BufferAttribute(colors,3));
-    parts.push(part.translate(x,y,z));
-  }
-  const block = (x:number,y:number,z:number,w:number,h:number,d:number,c:string) =>
-    add(new T.BoxGeometry(w,h,d),c,x,y,z);
-  block(0,-2,0,100,1,100,'#073761');
-  for (let i=0;i<380;i++) {
-    const x = Math.sin(i*37)*34, z = Math.cos(i*13)*34;
-    block(x,-1.47,z,.3+(i%11)*.19,.02,.08,i%4 ? '#10527a':'#2586a4');
-  }
-  // Curved quay of limestone houses with terracotta roofs.
-  for (let i=-7;i<=7;i++) {
-    const x = i*4.3, z = -23.8 + i*i*.205;
-    const h = 3 + Math.cos(i*7)*1.6;
-    block(x,-.9,z-1,4.35,1.8,8,'#957551');
-    block(x,h/2,z,3.5,h,3.4,i%2 ? '#f5cb92':'#eee1c5');
-    block(x,.04,z+2.94,4.3,.15,.13,'#ffe3a2');
-    add(new T.DodecahedronGeometry(3.2).scale(1.1,.9,1.1),'#154854',x,0,z-4.3);
-    add(new T.ConeGeometry(3,1.8,4).rotateY(Math.PI/4),'#bd5335',x,h+.85,z);
-    for (const dx of [-1,1]) block(x+dx,h*.6,z+1.73,.65,.95,.12,'#ffb942');
-    block(x,.75,z+1.8,.72,1.5,.1,'#193b50');
-    block(x,1,z+2.7,.12,2,.12,'#182839');
-    add(new T.SphereGeometry(.38,8,6),'#ffdf76',x,2,z+2.7);
-    for(let n=0;n<6;n++) block(x+.28*Math.sin(n+i),-1.42,z+3.5+n*.58,
-      1.2-n*.12,.02,.27,n<3?'#ffc157':'#a4784b');
-    add(new T.ConeGeometry(1.25,6,7),'#115248',x+2,3,z-2);
-  }
-  block(0,-.7,1,41,1.4,27,'#c79854');
-  block(0,.01,1,40,.1,26,'#124352');
-  block(0,.08,1,38,.1,24,'#11605e');
-  for (const s of [-1,1]) {
-    block(0,.15,1+s*11,36,.03,.13,'#edc170');
-    block(s*18,.15,1,.13,.03,22,'#edc170');
-    for (const t of [-1,1]) {
-      add(new T.BoxGeometry(1.6,.1,1.6).rotateY(Math.PI/4),'#edc170',s*18,.16,1+t*11);
-      add(new T.BoxGeometry(.8,.12,.8).rotateY(Math.PI/4),'#0c504f',s*18,.19,1+t*11);
-    }
-    const x = 20*s, z = s*3+23;
-    add(new T.CylinderGeometry(3,2,1,8).scale(1,.9,.42),'#b5543c',x,-.9,z);
-    block(x,2,z,.17,6,.17,'#fadb98');
-    block(x+.5,-1.4,z+1,6,.05,.22,'#73cbd4');
-    block(x+1,-1.4,z+1.6,4,.05,.18,'#73cbd4');
-    add(new T.ConeGeometry(2,5,3).scale(1,1,.15),'#ffefcc',x,2.4,z);
-  }
-  // Lighthouse and harbour wall at the mouth of the marina.
-  for (let i=0;i<17;i++) {
-    const x = -12+i*1.5, z=29.3-Math.cos(i*.21)*2;
-    block(x,-.95,z,1.6,1.3,1.45,'#ad8b70');
-    if(i%3===0) add(new T.SphereGeometry(.29,8,6),'#ffbc47',x,-.15,z);
-  }
-  for (let i=0;i<4;i++) add(new T.CylinderGeometry(1.5-i*.17,1.67-i*.17,1.95,12),
-    i%2?'#b53428':'#fff3da',-12,.6+i*1.9,27.3);
-  add(new T.CylinderGeometry(1.6,1.6,.45,16),'#20384c',-12,7.4,27.3);
-  add(new T.CylinderGeometry(.95,.95,1.5,12),'#ffcb48',-12,8.35,27.3);
-  add(new T.ConeGeometry(1.6,1.25,12),'#b53428',-12,9.7,27.3);
-  const geometry = mergeGeometries(parts);
-  parts.forEach(part=>part.dispose());
-  return new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,flatShading:true}));
-}
-
-export function pawn(color: string, active: boolean) {
-  const group = new T.Group();
-  const profile = [[0,0],[1.68,0],[1.8,.35],[1.6,.72],[1.2,.9],[.75,2.4],
-    [1,2.7],[.75,3],[1.1,3.4],[1.22,4],[1.06,4.6],[.6,5.05],[0,5.2]];
-  group.add(new T.Mesh(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),24),
-    new T.MeshStandardMaterial({color,roughness:.21})));
-  const rim = new T.Mesh(new T.TorusGeometry(1.73,active?.27:.12,8,32),
-    new T.MeshBasicMaterial({color:active?'#ffcd42':'#fff4d3'}));
-  rim.rotation.x=Math.PI/2;
-  rim.position.y=.36;
-  group.add(rim);
-  return group;
-}
 
 export function die(material: T.MeshStandardMaterial, dots: T.MeshBasicMaterial) {
   const cube = new T.Mesh(new RoundedBoxGeometry(size,size,size,3,.94), material);
@@ -100,4 +18,74 @@ export function die(material: T.MeshStandardMaterial, dots: T.MeshBasicMaterial)
     cube.add(face);
   });
   return cube;
+}
+
+
+export function pawn(index:number, color:string) {
+  const base = new Sculpture();
+  base.drum('#202a45',0,.17,0,2.24,.34);
+  base.drum(color,0,.47,0,2.06,.32,2.24);
+  const piece = base.mesh();
+  const figure = new Sculpture();
+  const cream='#fff1ce', ink='#21182b', rose='#ff9376';
+  if(index<2) {
+    const cat = index===0;
+    const fur = cat?'#f68c24':'#948190';
+    figure.oval(fur,0,0,0,1.96,1.57,1.24);
+    for(const s of [-1,1]){
+      if(cat) {
+        figure.add(new T.ConeGeometry(.92,1.9,4).rotateZ(-s*.34),fur,s*1.27,1.28,0);
+        figure.add(new T.ConeGeometry(.48,1.1,4).rotateZ(-s*.34),rose,s*1.33,1.41,.4);
+        figure.oval(cream,s*.39,-.55,1.07,.6,.48,.32);
+      } else {
+        figure.oval(fur,s*1.04,1.55,0,.56,1.34,.42,-s*.39);
+        figure.oval(rose,s*1.08,1.62,.35,.27,.87,.13,-s*.39);
+      }
+      figure.oval(ink,s*.78,.15,1.13,.26,.34,.19);
+      figure.oval('#ffffff',s*.78-.06,.24,1.31,.088);
+    }
+    if(cat) {
+      figure.oval('#833530',0,-.38,1.4,.22,.16,.13);
+      for(const s of [-1,0,1]) figure.oval('#ae4c15',s*.44,1,.83,.13,.41,.13);
+    } else {
+      figure.oval(cream,0,-.8,1,1.33,.81,.62);
+      for(const s of [-1,1]) figure.oval(ink,s*.49,-.77,1.58,.15);
+      figure.oval(ink,0,1.37,0,.45,.69,.59);
+    }
+  } else if(index===2) {
+    figure.add(new RoundedBoxGeometry(3.55,2.95,1.9,2,.4),cream,0,0,0);
+    for(const k of [-1,0,1]) figure.box('#bd601c',k*.92,0,.97,.3,2.52,.05);
+    figure.oval('#469339',.94,.76,1.14,.42,.88,.18,-.82);
+  } else if(index===3) {
+    figure.drum('#72351e',0,-.24,0,1.36,2.9,1);
+    figure.drum('#e8a05d',0,.89,0,1.42,.84);
+    figure.drum(cream,0,1.4,0,1.53,.32);
+    figure.drum('#2eb3c9',0,-.63,0,1.27,.93,1.13);
+    figure.add(new T.CylinderGeometry(.17,.17,1.85).rotateZ(-.35),'#e53a34',.73,2,0);
+  } else if(index===4) {
+    const pink='#ff558a';
+    figure.oval(pink,0,-.95,0,1.81,.94,.87);
+    figure.oval('#ff99a7',-.53,-.94,.66,1.1,.55,.3,-.25);
+    const path = new T.CatmullRomCurve3([[.84,-1,0],[.4,.18,0],[.96,1.31,0],[.33,1.7,0]].map(p=>new T.Vector3(...p)));
+    figure.add(new T.TubeGeometry(path,15,.3,8),pink,0,0,0);
+    figure.oval(pink,.16,1.64,0,.82);
+    figure.oval(cream,-.85,1.42,0,.67,.39,.39);
+    figure.oval(ink,-1.34,1.1,0,.32,.6,.31,.52);
+    figure.oval(ink,-.08,1.81,.76,.19);
+  } else {
+    figure.oval('#95ba28',0,-.23,0,1.44,1.87,1.32,-.4);
+    figure.oval('#bc3021',.46,.57,1.19,.55,.58,.29);
+    figure.oval('#2c7435',-.34,1.84,0,1.18,.44,.28,-.38);
+    figure.oval('#5e9823',1.19,1.82,0,.89,.41,.25,.56);
+  }
+  const model=figure.mesh();
+  model.rotation.x=-.8;
+  model.position.y=2.35;
+  model.scale.setScalar(.91);
+  piece.add(model);
+  const rim=new T.Mesh(new T.TorusGeometry(2.22,.19,6,36),new T.MeshBasicMaterial({color:'#ffdf52'}));
+  rim.rotation.x=Math.PI/2;
+  rim.position.y=.53;
+  piece.add(rim);
+  return {piece,rim};
 }
