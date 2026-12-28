@@ -14,6 +14,7 @@ assert.equal(get('#board').dataset.graphics, '2d');
 assert.equal(get('#board').querySelectorAll('.lot').length, 40);
 assert.equal(get('[data-cell="4"] strong').textContent, 'WAGMI Coffee');
 assert.ok(get('.harbour svg'));
+assert.equal(get(".acting-token").dataset.token, String(engine.state.players[engine.state.auction.turn].token));
 assert.equal(get('#bidVal'), bid);
 assert.equal(bid.value, '25');
 assert.equal(JSON.stringify(engine.state), snapshot);
@@ -121,4 +122,32 @@ for (const options of [{}, { animation: 'fast' }, { effects: false }, { animatio
   game.get('[data-mode="classic"]').click();
   assert.ok(game.get("#ownerFilter").hidden);
 }
-console.log('PASS: graphics switching, cash effects, reduced motion and district development.');
+{
+  const state = JSON.parse(fixture('legacy'));
+  state.players = Array.from({ length: 6 }, (_, token) => ({
+    ...state.players[0], name: 'P' + token, token, pos: 0, bot: false,
+  }));
+  const game = await loadAdapter({ storage: new Map([[key, JSON.stringify(state)]]) });
+  game.get('[data-mode="2d"]').click();
+  const group = game.get('[data-cell="0"] .markers');
+  assert.equal(group.dataset.count, '6');
+  assert.equal(group.querySelectorAll('.acting-token').length, 1);
+  game.get('[data-mode="classic"]').click();
+  assert.equal(game.get('.acting-token'), null);
+}
+{
+  const storage = new Map([[key, fixture('auction')], ['siga-controls', '{"graphics":"2d"}']]);
+  const game = await loadAdapter({ storage });
+  for (const [round, time] of [[1,'morning'], [3,'morning'], [4,'daytime'], [7,'sunset'], [10,'nightfall'], [13,'morning']]) {
+    game.engine.state.round = round;
+    game.render();
+    assert.equal(game.get('#board').dataset.time, time);
+  }
+  assert.equal(storage.get(key), fixture('auction'));
+  assert.ok(game.get('.harbour .beacon'));
+  for (const die of game.get('#dice').children) {
+    assert.equal(die.querySelectorAll('.die-cube b').length, 6);
+    assert.equal(die.querySelectorAll('.die-cube circle').length, 21);
+  }
+}
+console.log('PASS: graphics, effects, districts, active bidder, six tokens, daylight and dice.');

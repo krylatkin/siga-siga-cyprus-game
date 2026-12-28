@@ -13,12 +13,17 @@ for (const section of ['graphics', 'motionTab', 'soundTab']) {
   await new Promise(setImmediate);
   assert.equal(get('#group-' + section).hidden, false);
 }
+await changeControl("#pref-daylight", "sunset");
+await changeControl("#pref-diceColor", "lagoon");
 await changeControl('#pref-volume', 35);
 get('#pref-ambient').click();
 get('#applyControls').click();
 assert.equal(storage.has(key), false);
 assert.equal(JSON.parse(storage.get('siga-controls')).volume, 35);
 assert.equal(JSON.parse(storage.get('siga-controls')).ambient, false);
+assert.equal(JSON.parse(storage.get("siga-controls")).daylight, "sunset");
+assert.equal(get("#board").dataset.time, "sunset");
+assert.equal(get("body").dataset.diceColor, "lagoon");
 get('#menuRules').click();
 get('#closeDialog').click();
 get('#menuNew').click();

@@ -57,23 +57,54 @@
 .lot.side:has(.markers .token) .lot-label b:not(.district){visibility:hidden}
 .lot.end:has(.markers .token) .lot-label b:not(.district){visibility:hidden}
 .lot.end:has(.markers .token) .markers{right:50%;transform:translateX(50%);width:100%}
-.board .lot .token.tiny{width:3.3cqi;height:3.3cqi;border-width:.25cqi;box-shadow:0 .25cqi .45cqi #042e4877}
-.board .lot .token+.token{margin-left:-1cqi}
+/* The 2D sheet uses the same three columns and two rows as Classic. */
+body[data-graphics="2d"] .token[data-token]{
+  background-image:url('./renderers/island/tokens.svg');
+  background-color:#fffaf0;
+  box-shadow:inset 0 -2px 2px #092f4033,0 2px 0 #173c48,0 4px 6px #17354355;
+}
+.board[data-graphics="2d"] .lot .markers[data-count]{
+  --piece:3.85cqi;
+  --cols:1;
+  display:grid;grid-template-columns:repeat(var(--cols),var(--piece));gap:.15cqi;
+  justify-content:center;align-content:center;top:.62cqi;max-width:none;
+}
+.board .lot.end .markers[data-count]{height:5.35cqi}
+.board .lot.side .markers[data-count]{width:5.85cqi;height:5.25cqi;left:.28cqi}
+.board .lot.corner .markers[data-count]{left:0;right:0;height:6.7cqi}
+.board .lot.corner:has(.token) .lot-label b{visibility:hidden}
+.board[data-graphics="2d"] .lot .markers[data-count="2"]{--cols:2;--piece:2.72cqi}
+.board[data-graphics="2d"] .lot .markers:is([data-count="3"],[data-count="4"]){--cols:2;--piece:2.46cqi}
+.board[data-graphics="2d"] .lot .markers:is([data-count="5"],[data-count="6"]){--cols:3;--piece:2.21cqi}
+.board[data-graphics="2d"] .side .markers:is([data-count="5"],[data-count="6"]){--piece:1.84cqi}
+.board[data-graphics="2d"] .corner .markers[data-count]{--piece:3.15cqi}
+.board[data-graphics="2d"] .markers .token.tiny{
+  width:var(--piece);height:var(--piece);border-width:.17cqi;
+  box-shadow:0 .14cqi #183f4b,0 .26cqi .3cqi #17354377;
+}
+.board[data-graphics="2d"] .markers .token.acting-token{
+  outline:.18cqi solid #ffdf71;z-index:1;position:relative;
+  box-shadow:0 0 0 .28cqi #955018,0 .34cqi .54cqi #46230999;
+}
+@keyframes token-bob{50%{translate:0 -8%;rotate:4deg}}
+@media(prefers-reduced-motion:no-preference){
+  body[data-animation=normal]:not(.game-busy):not(:has(dialog[open])) .acting-token{
+    animation:token-bob 2.4s ease-in-out infinite;
+  }
+}
 .board .lot .owner{right:.26cqi;left:.26cqi;bottom:.22cqi;padding:.23cqi;font-size:1.13cqi;line-height:1.12;text-shadow:0 1px 2px #142b30;border-radius:.4cqi}
 .lot:has(.owner) .lot-label{transform:translateY(-.72cqi)}
 .side.lot:has(.owner) .lot-label b{font-size:2.35cqi}
-.board[data-graphics="2d"] .moving-token .token.big{width:4.7cqi;height:4.7cqi}
+.board[data-graphics="2d"] .moving-token .token.big{width:5cqi;height:5cqi;border-width:.23cqi}
+.board[data-graphics="2d"] .moving-token::before{content:"";position:absolute;inset:81% 6% -3%;border-radius:50%;background:#10283970;filter:blur(.2cqi)}
 
 @keyframes land{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:scale(1.7)}}
 @keyframes sailing{50%{transform:translate(6px,-5px) rotate(3deg)}}
 @keyframes glints{to{transform:translateX(102px)}}
-@keyframes die-toss{0%{transform:translateY(0) rotate(-12deg)}50%{transform:translateY(-9px) rotate(14deg)}100%{transform:translateY(0) rotate(0)}}
 @media(prefers-reduced-motion:no-preference){
   .landing{position:absolute;z-index:8;width:9cqi;aspect-ratio:1;border-radius:50%;border:.55cqi solid #fff9bb;translate:-50% -50%;box-shadow:0 0 1.2cqi #ffab27,inset 0 0 1.2cqi #ffab27;pointer-events:none;animation:land .45s ease-out forwards}
   body:not([data-animation=off]) .sailing{animation:sailing 4s ease-in-out infinite}
   body:not([data-animation=off]) .sea-glints{animation:glints 14s linear infinite}
-  body[data-graphics="2d"] .dice.rolling span{animation:die-toss .22s ease-in-out infinite}
-  body[data-graphics="2d"] .dice.rolling span+span{animation-delay:-.11s}
 }
 body[data-animation=off] .tile.active,.board .tile.lot.active{animation:none}
 @media(prefers-reduced-motion:reduce){.board .tile.lot{transition:none}}
@@ -87,3 +118,93 @@ body[data-animation=off] .tile.active,.board .tile.lot.active{animation:none}
 .board .tile.lot.group-highlight{background:#ffefb9;outline:.43cqi solid var(--lot);outline-offset:-.5cqi}
 .lot-preview{position:fixed;z-index:1010;pointer-events:none;white-space:pre-line;overflow-wrap:anywhere;max-width:min(242px,94vw);padding:11px 15px;border-top:5px solid;border-radius:12px;background:#fffaf0;color:#194449;font:500 14px/1.45 system-ui;box-shadow:0 6px 26px #0e394856}
 .lot-preview strong{display:block;font:700 19px/1.3 Georgia,serif;margin-bottom:4px}
+.die-cube{display:none}
+body[data-dice-color=lagoon]{--die:#097874;--pip:#fff7d9}
+body[data-dice-color=coral]{--die:#c34432;--pip:#fffbef}
+body[data-dice-color=onyx]{--die:#223345;--pip:#ffdc81}
+body[data-graphics="2d"] #dice{--edge:44px;gap:19px}
+@media(max-width:950px){body[data-graphics="2d"] #dice{--edge:29px;gap:13px}}
+body[data-graphics="2d"] #dice span:not([data-face="0"]){
+  width:var(--edge);height:var(--edge);position:relative;font-size:0;background:none;
+  border:none;box-shadow:0 10px 8px -6px #19353570;perspective:340px;animation:none;
+}
+body[data-graphics="2d"] .die-cube{
+  display:block;position:absolute;inset:0;transform-style:preserve-3d;
+  transform:rotateX(-14deg) rotateY(-16deg) rotateX(var(--x,0deg)) rotateY(var(--y,0deg));
+}
+.die-cube b{
+  position:absolute;inset:0;backface-visibility:hidden;border-radius:16%;
+  background:linear-gradient(145deg,#fff3,transparent 58%,#15223226),var(--die,#fff8e4);
+  box-shadow:inset 0 0 0 1px #18272833,inset 0 -2px 3px #25303928;
+  transform:rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg)) translateZ(calc(var(--edge)/2 - .5px));
+}
+.die-cube svg{display:block;width:100%;fill:var(--pip,#173c43)}
+.die-cube b:nth-child(2){--ry:90deg}
+.die-cube b:nth-child(3){--rx:90deg}
+.die-cube b:nth-child(4){--rx:-90deg}
+.die-cube b:nth-child(5){--ry:-90deg}
+.die-cube b:nth-child(6){--ry:180deg}
+[data-face="2"]{--y:-90deg}
+[data-face="3"]{--x:-90deg}
+[data-face="4"]{--x:90deg}
+[data-face="5"]{--y:90deg}
+[data-face="6"]{--y:180deg}
+@keyframes tumble{
+  0%{transform:translateY(0) rotateX(0) rotateY(0)}
+  33%{transform:translateY(-42%) rotateX(170deg) rotateY(120deg)}
+  65%{transform:translateY(6%) rotateX(305deg) rotateY(250deg)}
+  80%{transform:translateY(-12%) rotateX(328deg) rotateY(300deg)}
+  100%{transform:translateY(0) rotateX(346deg) rotateY(344deg)}
+}
+@media(prefers-reduced-motion:no-preference){
+  body[data-graphics="2d"]:not([data-animation=off]) .rolling .die-cube{animation:tumble var(--roll-duration,375ms) linear infinite}
+  body[data-graphics="2d"]:not([data-animation=off]) .rolling span+span .die-cube{animation-direction:reverse}
+}
+
+.harbour :is(.stars,.lights,.twilight){opacity:0}
+.harbour .beacon{opacity:.22;transform-origin:0 0}
+.harbour .lantern{opacity:.6}
+.harbour .fronds{transform-origin:320px 600px}
+.harbour .breakers{opacity:.8}
+@keyframes foam{from{transform:translateY(-8px);opacity:.2}to{transform:translateY(5px);opacity:.95;stroke-dashoffset:30}}
+@keyframes cruise{50%{transform:translate(50px,-6px)}}
+@keyframes drift{to{transform:translateX(65px)}}
+@keyframes flock{0%{transform:translate(-260px,10px)}50%{transform:translate(105px,-16px)}100%{transform:translate(560px,30px)}}
+@keyframes sweep{0%,100%{transform:scaleX(1) rotate(-8deg)}50%{transform:scaleX(-1) rotate(7deg)}}
+@keyframes sway{to{transform:skewX(1.7deg)}}
+@media(prefers-reduced-motion:no-preference){
+  body[data-ambient=true]:not([data-animation=off]) .harbour{
+    & .breakers{animation:foam 3.8s ease-in-out infinite alternate}
+    & .yacht{animation:cruise 22s ease-in-out infinite}
+    & .cloud-bank{animation:drift 38s ease-in-out alternate infinite}
+    & .cloud-shadow{animation:drift 38s ease-in-out alternate infinite}
+    & .gulls{animation:flock 24s linear -9s infinite}
+    & .beacon{animation:sweep 8s linear infinite}
+    & .fronds{animation:sway 4.5s ease-in-out alternate infinite}
+  }
+}
+
+/* Only the harbour changes light. Keep prices and tile colours legible. */
+.board[data-time] .harbour{color:#103f4a;--birds:#184756}
+.board[data-time] .harbour strong{text-shadow:0 .27cqi #fff5c3}
+.board[data-time=morning] .harbour{--zenith:#84c9dc;--air:#ffdbac;--surf:#7cdac8;--sea:#26a0a9;--sun:#fff6ce}
+.board[data-time=morning] .sun-disc{transform:translate(-55px,-5px)}
+.board[data-time=daytime] .harbour{--zenith:#59ccef;--air:#fff5cb;--surf:#48e4d1;--sea:#059bad}
+.board[data-time=daytime] .sun-disc{transform:translate(31px,-46px)}
+.board[data-time=sunset] .harbour{--zenith:#c990c0;--air:#ff9976;--sea:#7472a1;--surf:#ffa477;--sun:#ffe09b;--windows:#ffe586}
+.board[data-time=sunset] .sun-disc{transform:translate(16px,42px)}
+.board[data-time=sunset] .headlands{filter:sepia(.4) brightness(.77)}
+.board[data-time=sunset] .twilight{opacity:.1}
+.board[data-time=nightfall] .harbour{--zenith:#0d1747;--air:#4b5395;--surf:#35729b;--sea:#22407e;--windows:#ffda69;--birds:#cddced;--sun:#fff9d6;color:#ffefb6}
+.board[data-time=nightfall] .harbour strong{text-shadow:0 .25cqi #0a163a}
+.board[data-time=nightfall] .sun-disc{transform:translate(246px,14px) scale(.47)}
+.board[data-time=nightfall] .stars{opacity:1}
+.board[data-time=nightfall] .headlands{filter:brightness(.5)}
+.board[data-time=nightfall] .cloud-bank{opacity:.13}
+.board[data-time=nightfall] .twilight{opacity:.43}
+.board:is([data-time=nightfall],[data-time=sunset]) :is(.lights,.beacon){opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  body[data-animation=normal] .harbour :is(.stars,.lights,.twilight,.cloud-bank,.sun-disc,stop){
+    transition:opacity 1.4s,transform 1.4s,stop-color 1.4s;
+  }
+}

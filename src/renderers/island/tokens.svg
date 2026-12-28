@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200">
+  <defs>
+    <radialGradient id="light" cx=".35" cy=".2" r=".82">
+      <stop stop-color="#fff" stop-opacity=".95"/><stop offset=".74" stop-color="#fff" stop-opacity=".36"/><stop offset="1" stop-color="#143a44" stop-opacity=".22"/>
+    </radialGradient>
+    <linearGradient id="coffee" x2="0" y2="1">
+      <stop stop-color="#683220"/><stop offset=".65" stop-color="#ae5e2a"/><stop offset="1" stop-color="#f8b969"/>
+    </linearGradient>
+    <g id="disc">
+      <circle cx="50" cy="50" r="50" fill="currentColor"/>
+      <circle cx="50" cy="50" r="49" fill="url(#light)"/>
+      <circle cx="50" cy="49" r="46" stroke="#fff" stroke-opacity=".7" stroke-width="2" fill="none"/>
+      <ellipse cx="50" cy="84" rx="26" ry="5" fill="#153841" opacity=".23"/>
+    </g>
+    <g id="eye">
+      <ellipse rx="4" ry="6" fill="#19313c"/><circle cx="-1" cy="-2" r="1.5" fill="white"/>
+    </g>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <!-- Ginger cat -->
+    <g color="#49beb3">
+      <use href="#disc"/>
+      <path d="M17 53 19 16 39 29Q50 25 61 29L81 16 83 53C91 94 9 94 17 53Z" fill="#ffae47" stroke="#843e29" stroke-width="4"/>
+      <path fill="#de6957" d="M24 25 34 34 23 40ZM76 25 66 34 77 40Z"/>
+      <path fill="#bf5729" d="m36 31 7 11 1-13 6 14 6-14 1 13 7-11Z"/>
+      <path fill="#fff3cd" d="M19 62Q43 60 50 45 58 60 81 62C73 85 27 85 19 62Z"/>
+      <use href="#eye" x="34" y="52"/><use href="#eye" x="66" y="52"/>
+      <path d="M45 59h10l-5 5Z" fill="#64332b"/>
+      <path d="M42 67q4 4 8-2 4 6 8 2M29 60 9 57m20 9L12 70m59-10 20-3M71 66l17 4" fill="none" stroke="#67382a" stroke-width="2.5"/>
+    </g>
+    <!-- Donkey -->
+    <g transform="translate(100)" color="#e99867">
+      <use href="#disc"/>
+      <path d="M33 42Q5 7 24 11 38 14 41 36M67 42Q95 7 76 11 62 14 59 36" fill="#847064" stroke="#433135" stroke-width="4"/>
+      <path d="M25 19 35 35M75 19 65 35" stroke="#ffc2a3" stroke-width="5"/>
+      <path d="M24 62Q21 27 50 30 79 27 76 62L68 78H32Z" fill="#a8927f" stroke="#413537" stroke-width="4"/>
+      <path d="M33 37 45 21 47 28 59 19 57 29 66 32 48 43 50 35Z" fill="#433135"/>
+      <use href="#eye" x="36" y="51"/><use href="#eye" x="64" y="51"/>
+      <ellipse cx="50" cy="70" rx="27" ry="16" fill="#ffe1b9" stroke="#533a31" stroke-width="3"/>
+      <path d="M37 67v2m26-2v2" stroke="#684332" stroke-width="6"/>
+      <path d="M44 76q7 5 13-1" stroke="#684332" stroke-width="3" fill="none"/>
+    </g>
+    <!-- Grilled halloumi -->
+    <g transform="translate(200)" color="#ffc353">
+      <use href="#disc"/>
+      <path fill="#f3af4d" stroke="#905123" stroke-width="4" d="m13 43 40-22 34 22v20L48 83 13 64Z"/>
+      <path fill="#fff2b0" stroke="#985425" stroke-width="3" d="M13 43 52 21 87 43 48 64Z"/>
+      <path d="m29 40 22 13M40 34l22 13M52 29l22 13" stroke="#b65c24" stroke-width="5"/>
+      <path d="M48 65v15" stroke="#cf752a" stroke-width="3"/>
+      <path fill="#41834a" stroke="#215a38" stroke-width="2" d="M45 31Q25 37 23 18q18-3 22 13Q44 10 63 13 59 29 45 31Z"/>
+      <path d="M22 56v5m8-1v6" stroke="#ffe6a3" stroke-width="4"/>
+    </g>
+    <!-- Freddo -->
+    <g transform="translate(0 100)" color="#68b5e3">
+      <use href="#disc"/>
+      <path d="M55 43 65 12l13-3" stroke="#265363" stroke-width="7" fill="none"/>
+      <path d="M24 30h52L68 81q-18 7-36 0Z" fill="url(#coffee)" stroke="#542f25" stroke-width="4"/>
+      <path d="M24 29q26-16 52 0l-2 13Q50 50 26 42Z" fill="#ffe6b4"/>
+      <ellipse cx="50" cy="30" rx="28" ry="8" fill="#d99652" stroke="#fff2d6" stroke-width="4"/>
+      <path d="m30 30 10-5 9 6m5 1 10-5 6 5" stroke="#9c552d" stroke-width="4" fill="none"/>
+      <path d="M32 44 36 71" stroke="#fff5d5" stroke-opacity=".7" stroke-width="4"/>
+      <ellipse cx="53" cy="59" rx="9" ry="12" fill="#fff2cd" transform="rotate(30 53 59)"/>
+      <path d="M58 50q-10 4-5 10l-5 8" stroke="#814123" stroke-width="2" fill="none"/>
+    </g>
+    <!-- Flamingo -->
+    <g transform="translate(100 100)" color="#fa91a9">
+      <use href="#disc"/>
+      <path d="M28 80C53 63 79 68 77 85" fill="#fa7194" stroke="#963355" stroke-width="3"/>
+      <path d="M43 78C22 51 86 66 67 34" stroke="#963355" stroke-width="19" fill="none"/>
+      <path d="M43 78C22 51 86 66 67 34" stroke="#ff809f" stroke-width="13" fill="none"/>
+      <circle cx="55" cy="31" r="19" fill="#ff92ad" stroke="#963355" stroke-width="3"/>
+      <path d="M44 31Q12 26 17 58L43 44Z" fill="#fff2cd" stroke="#532f43" stroke-width="3"/>
+      <path d="M27 34Q12 39 17 61L32 46Z" fill="#213445"/>
+      <use href="#eye" x="51" y="29"/>
+      <path d="M44 18q8-6 15-2M61 53q12-6 10-14" stroke="#ffdce5" stroke-width="4" fill="none"/>
+    </g>
+    <!-- Olive branch -->
+    <g transform="translate(200 100)" color="#aac856">
+      <use href="#disc"/>
+      <path d="M42 60Q45 32 76 16M50 38l18 11" stroke="#62442a" stroke-width="5" fill="none"/>
+      <path d="M51 36Q21 37 18 13 46 12 51 36ZM55 32Q81 22 89 40 61 48 55 32Z" fill="#448153" stroke="#265237" stroke-width="3"/>
+      <path d="m24 17 23 16m12 0 22 5" stroke="#bcdb68" stroke-width="2"/>
+      <ellipse cx="65" cy="61" rx="15" ry="21" fill="#593652" stroke="#33283b" stroke-width="3" transform="rotate(-20 65 61)"/>
+      <ellipse cx="38" cy="62" rx="19" ry="24" fill="#8da62a" stroke="#435122" stroke-width="4" transform="rotate(24 38 62)"/>
+      <path d="M28 58q2-9 10-11M61 48q5-2 9 5" stroke="#fffbb5" stroke-width="5" fill="none"/>
+    </g>
+  </g>
+</svg>
