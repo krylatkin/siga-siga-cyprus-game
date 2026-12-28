@@ -44,7 +44,7 @@ async function compileEntry() {
     logLevel: 'error',
     build: { write: false, minify: false, rolldownOptions: { input: filename } }
   });
-  const chunks = output.filter(file => file.type === 'chunk');
+  const chunks = output.filter(file => file.type === 'chunk' && file.isEntry);
   assert.equal(chunks.length, 1, 'Expected one browser module');
   return chunks[0].code;
 }

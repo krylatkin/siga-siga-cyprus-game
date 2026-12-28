@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s), money=formatMoney, esc=s=>String(s).replac
 const soundEffects = createSoundEffects();
 const sfx = soundEffects.play;
 const choices = {
-  graphics: ['classic', '2d', '2.5d'],
+  graphics: ['classic', '2d', '2.5d', '3d'],
   weather: ['clearSky', 'drizzle', 'shower'],
   daylight: ['cycle', 'morning', 'daytime', 'sunset', 'nightfall'],
   diceColor: ['ivory', 'lagoon', 'coral', 'onyx'],
@@ -73,13 +73,19 @@ const { perform, onEvent } = createActionRunner({
     {normal: 1, fast: .4, off: 0}[preferences.animation],
     automatedCommand() ? {regular: 1, quick: .35, turbo: 0}[preferences.speed] : 1,
   )),
+  afterRoll(run) {
+    return sea?.roll(run, engine.state.dice);
+  },
   roll(run) {
+    if (sea) return Promise.resolve();
     document.body.style.setProperty("--roll-duration", (375 * run.scale) + "ms");
     return animateDice(run, dice => paintTurnPanel(dice, true));
   },
   paint: () => paintTurnPanel(),
   move(run, motion) {
     const player = engine.state.players[motion.player];
+    if (player && sea) return sea.move(run, motion, player.token,
+      index => window.SigaMobile?.follow(index), () => sfx('step'));
     if (player) return animateClassicMotion(run, boardElement, motion, boardToken(player.token),
       index => window.SigaMobile?.follow(index), () => sfx('step'));
   },
@@ -293,6 +299,31 @@ function paintDaylight() {
   updateIslandSound();
 }
 
+let sea, loadingSea;
+function seaFailed() {
+  changeGraphics('classic');
+  alert(controlsText('graphicsError'));
+}
+
+function paintSea(snapshot) {
+  if (preferences.graphics !== '3d') {
+    loadingSea = undefined;
+    sea?.dispose();
+    sea = undefined;
+    return;
+  }
+  if (sea) return sea.paint(snapshot);
+  if (loadingSea) return;
+  const request = loadingSea = loadSea();
+  request.then(({ mountSea }) => {
+    if (request !== loadingSea) return;
+    sea = mountSea(boardElement, seaFailed);
+    renderBoard(engine.state, engine.state ? P() : null);
+  }).catch(() => {
+    if (request === loadingSea) seaFailed();
+  });
+}
+
 function renderBoard(state, player) {
   paintDaylight();
   const themeKey = engine.skin;
@@ -301,6 +332,7 @@ function renderBoard(state, player) {
   select.value = themeKey;
   select.disabled = busy;
   const snapshot = {
+    dice: state?.dice ?? [0,0],
     activeToken: state && state.phase !== 'won' ? state.players[actingIndex()]?.token : null,
     brand: translate('common:brand'),
     subtitle: themeText(themeKey, 'title'),
@@ -339,11 +371,13 @@ function renderBoard(state, player) {
     if (preferences.graphics === '2.5d' && window.CSS && !CSS.supports('transform', 'perspective(1px) rotateX(1deg)')) {
       throw new Error('CSS perspective unavailable');
     }
-    paintBoard(snapshot, preferences.graphics);
+    paintBoard(snapshot, preferences.graphics === '3d' && !sea ? '2d' : preferences.graphics);
+    paintSea(snapshot);
   } catch (error) {
     if (preferences.graphics === 'classic') throw error;
     console.error(error);
     preferences.graphics = 'classic';
+    paintSea(snapshot);
     paintBoard(snapshot, 'classic');
     alert(controlsText('graphicsError'));
   }

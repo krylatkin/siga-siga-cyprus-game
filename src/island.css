@@ -254,3 +254,14 @@ body:is([data-weather=drizzle],[data-weather=shower]) .harbour :is(.sun-disc,.st
   body[data-ambient=true]:not([data-animation=off]) .island-car{animation:island-drive 22s linear -3s infinite}
   body[data-ambient=true]:not([data-animation=off]) .return-car{animation-direction:reverse;animation-delay:-4s}
 }
+
+.board[data-graphics="3d"]{container-type:inline-size;background:#092942;border-radius:1%;box-shadow:0 6px 20px #08263a55}
+.sea-board{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.board[data-graphics="3d"] :is(.harbour,.markers),.board[data-graphics="3d"]>img{visibility:hidden}
+.board[data-graphics="3d"] .tile.lot{background:transparent;border-color:transparent;box-shadow:none}
+.board[data-graphics="3d"] .lot:has([data-token]) .lot-label b{opacity:0}
+.board[data-graphics="3d"] .lot:has([data-token]):not(.side) .lot-label{padding-top:2cqi}
+.board[data-graphics="3d"] .lot:has([data-token]).side .lot-label{grid-template-columns:5cqi minmax(0,1fr)}
+.board[data-graphics="3d"] .lot:has([data-token]) .lot-label b{height:5.7cqi}
+.board[data-graphics="3d"] .tile.lot.owner-highlight{box-shadow:inset 0 0 0 .65cqi var(--holder)}
+@media(max-width:420px){.boardbar .graphics button{padding-inline:6px}}

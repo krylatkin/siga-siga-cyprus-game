@@ -51,3 +51,5 @@ globalThis.eventText = eventText;
 globalThis.reasonText = reasonText;
 globalThis.onLanguageChange = listener => i18n.on('languageChanged', listener);
 initPageLanguage(document);
+
+globalThis.loadSea = () => import('./renderers/mediterranean/board.mts');

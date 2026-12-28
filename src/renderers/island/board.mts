@@ -18,12 +18,12 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
   const preview = mountPreview(board);
   let scene: HTMLElement | undefined;
 
-  function island(snapshot: Snapshot, tilted: boolean) {
-    if (scene && board.dataset.graphics !== (tilted ? '2.5d' : '2d')) {
+  function island(snapshot: Snapshot, tilted: boolean, webgl: boolean) {
+    if (scene && (webgl || board.dataset.graphics !== (tilted ? '2.5d' : '2d'))) {
       scene.remove();
       scene = undefined;
     }
-    if (!scene) {
+    if (!scene && !webgl) {
       scene = doc.createElement('div');
       scene.className = 'harbour';
       scene.setAttribute('aria-hidden', 'true');
@@ -47,8 +47,10 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
       scene.append(doc.createElement('strong'), doc.createElement('small'));
       board.append(scene);
     }
-    scene.querySelector('strong')!.textContent = snapshot.brand;
-    scene.querySelector('small')!.textContent = snapshot.subtitle;
+    if (scene) {
+      scene.querySelector('strong')!.textContent = snapshot.brand;
+      scene.querySelector('small')!.textContent = snapshot.subtitle;
+    }
     board.querySelectorAll<HTMLButtonElement>('.tile').forEach((tile, index) => {
       const cell = snapshot.cells[index];
       tile.classList.add('lot', index % 10 === 0 ? 'corner' : Math.floor(index / 10) % 2 ? 'side' : 'end');
@@ -91,11 +93,11 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
     });
   }
 
-  return (snapshot: Snapshot, mode: 'classic' | '2d' | '2.5d') => {
+  return (snapshot: Snapshot, mode: 'classic' | '2d' | '2.5d' | '3d') => {
     preview.hide();
     if (mode !== 'classic') {
       paint({ ...snapshot, center: null });
-      island(snapshot, mode === '2.5d');
+      island(snapshot, mode === '2.5d', mode === '3d');
     } else {
       board.querySelectorAll('.landing').forEach(ring => ring.remove());
       scene?.remove();

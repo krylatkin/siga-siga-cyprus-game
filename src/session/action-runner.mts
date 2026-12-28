@@ -6,6 +6,7 @@ type Presentation = {
   sound(kind: string): void;
   start(): Animation;
   roll(animation: Animation): Promise<void>;
+  afterRoll?(animation: Animation): Promise<void> | void;
   paint(): void;
   move(animation: Animation, motion: MotionEvent): Promise<void> | void;
   failed(error: unknown): void;
@@ -50,6 +51,10 @@ export function createActionRunner(view: Presentation) {
       }
 
       try {
+        if (isRoll && animation && !animation.skipped()) {
+          const playback = view.afterRoll?.(animation);
+          if (playback) await playback;
+        }
         for (const effect of effects) if (effect.type === 'sound') view.sound(effect.kind);
         view.paint();
         if (animation && !animation.skipped()) {
