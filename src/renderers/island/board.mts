@@ -16,6 +16,7 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
   const paint = mountClassicBoard(board, onSelect);
   const doc = board.ownerDocument;
   const preview = mountPreview(board);
+  let previousPaphos = "";
   let scene: HTMLElement | undefined;
 
   function island(snapshot: Snapshot, tilted: boolean, webgl: boolean) {
@@ -89,12 +90,41 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
         const names = cell.tokens.map(token => token.title).filter(Boolean);
         tile.setAttribute('aria-label', [tile.title, ...names].join(' · '));
       }
+      if (webgl && cell.paphos) {
+        const {status, label, full, level} = cell.paphos;
+        const key = status + ':' + cell.owner?.id;
+        tile.dataset.paphos = status;
+        tile.classList.toggle('paphos-change', !!previousPaphos && key !== previousPaphos);
+        previousPaphos = key;
+        badge.replaceChildren();
+        badge.className = 'fort';
+        badge.setAttribute('aria-hidden', 'true');
+        if (cell.owner) {
+          tile.querySelector<HTMLElement>('.owner')!.textContent = cell.owner.name;
+          const flag = doc.createElement('i');
+          flag.className = 'paphos-flag';
+          flag.textContent = Array.from(cell.owner.name)[0] ?? '';
+          badge.append(flag);
+          const buildings = doc.createElement('i');
+          buildings.className = 'paphos-buildings';
+          if (level && level < 5) {
+            for (let n=0; n<level; n++) buildings.append(doc.createElement('i'));
+          } else buildings.textContent = level === 5 ? '' : full ? '♛' : cell.owner.mortgaged ? '🔒' : '';
+          badge.append(buildings);
+          price.textContent = cell.owner.mortgaged ? '🔒' : level === 5 ? '★' : level ? '⌂ ×' + level : full ? '♛ ×2' : '';
+          if (label) {
+            tile.title += ' · ' + label;
+            tile.setAttribute('aria-label', tile.getAttribute('aria-label') + ' · ' + label);
+          }
+        }
+      }
       if (cell.preview) preview.bind(tile, cell.preview);
     });
   }
 
   return (snapshot: Snapshot, mode: 'classic' | '2d' | '2.5d' | '3d') => {
     preview.hide();
+    if (mode !== '3d' || snapshot.themeKey !== 'classic') previousPaphos = "";
     if (mode !== 'classic') {
       paint({ ...snapshot, center: null });
       island(snapshot, mode === '2.5d', mode === '3d');

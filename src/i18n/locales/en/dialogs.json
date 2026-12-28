@@ -1,4 +1,5 @@
 {
+  "paphos": {"free": "Available", "rent": "Rent", "next": "After upgrade", "fact": "Paphos Castle guards the entrance to the old harbour. A stone bridge links it to the shore."},
   "rentTable": "Rent per visit",
   "groupProgress": "Set · {{owned}} of {{total}}",
   "currentRent": "Current",

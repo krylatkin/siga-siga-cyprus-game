@@ -6,6 +6,7 @@ type Cell = Readonly<{
   kind: string;
   group?: number;
   preview?: string;
+  paphos?: {status: string; label: string; full: boolean; level: number};
   name: string;
   price: string;
   amount: string;

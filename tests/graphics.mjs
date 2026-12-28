@@ -179,3 +179,35 @@ for (const options of [{}, { animation: 'fast' }, { effects: false }, { animatio
   assert.equal(storage.get(key), fixture('auction'));
 }
 console.log('PASS: Classic, 2D and 2.5D, auction draft, fallback, movement, payment, districts and lighting.');
+
+{
+  const game = await loadAdapter({storage: new Map([[key, fixture('legacy')]])});
+  const win = game.get('body').ownerDocument.defaultView;
+  // Only the GPU surface is stubbed. Exercise the real DOM layer and property dialog.
+  win.loadSea = async () => ({mountSea: () => ({configure(){}, paint(){}, dispose(){}})});
+  game.get('[data-mode="3d"]').click();
+  await new Promise(setImmediate);
+  const assets = game.engine.state.assets;
+  const states = ['free','owned','group','villa1','villa2','villa3','villa4','resort','mortgage'];
+  const rents = [25,25,50,75,175,300,450,750,0];
+  for (const [i,status] of states.entries()) {
+    for (const j of game.engine.groupIds(3)) {
+      assets[j].owner = i === 0 || (i === 1 && j !== 15) ? null : 0;
+      assets[j].level = i >= 3 && i <= 7 ? Math.min(j === 15 ? 5 : 4,i-2) : 0;
+      assets[j].mortgage = i === 8 && j === 15;
+    }
+    game.render();
+    const tile = game.get('[data-paphos]');
+    assert.equal(tile.dataset.paphos,status);
+    assert.equal(tile.querySelectorAll('.paphos-buildings i').length,i >= 3 && i <= 6 ? i-2 : 0);
+    tile.click();
+    assert.equal(game.get('.paphos-summary b').textContent,'€'+rents[i]);
+    if (i===4) assert.match(game.get(".paphos-photo").textContent,/2 виллы/);
+    if (i===8) assert.match(game.get('.paphos-summary').textContent,/€100/);
+    game.get('#closeDialog').click();
+  }
+  game.get('[data-mode="classic"]').click();
+  assert.equal(game.get('[data-paphos]'),null);
+  assert.equal(game.storage.get(key),fixture('legacy'));
+  console.log('PASS: nine Paphos states and Classic fallback');
+}
