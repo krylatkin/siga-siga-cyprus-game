@@ -42,6 +42,16 @@ export type TurnPanelProps = Readonly<{
 
 const diceFaces = ['–', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 
+// Opposite faces add up to seven. The engine selects the front face.
+const pipLayouts = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+const cube = <i className="die-cube" aria-hidden="true">
+  {pipLayouts.map((pips, side) => <b key={side}>
+    <svg viewBox="0 0 30 30">
+      {pips.map(pip => <circle key={pip} cx={7 + 8 * (pip % 3)} cy={7 + 8 * Math.floor(pip / 3)} r="2.65" />)}
+    </svg>
+  </b>)}
+</i>;
+
 export function TurnPanel({ turn, dice, rolling, busy, formatMoney, onAction, onBid }: TurnPanelProps) {
   const { t } = useTranslation(['game', 'common']);
   const bidInput = useRef<HTMLInputElement>(null);
@@ -133,8 +143,8 @@ export function TurnPanel({ turn, dice, rolling, busy, formatMoney, onAction, on
       </div> : <div className="person"><h2>{t('welcome')}</h2></div>}
     </div>
     <div className={rolling ? 'dice rolling' : 'dice'} id="dice">
-      {dice.map((face, index) => <span key={index} aria-label={turn && !rolling ? t('die', { face }) : undefined}>
-        {diceFaces[face] ?? '–'}
+      {dice.map((face, index) => <span key={index} data-face={face} aria-label={turn && !rolling ? t('die', { face }) : undefined}>
+        {diceFaces[face] ?? '–'}{face > 0 && cube}
       </span>)}
     </div>
     <div id="action">

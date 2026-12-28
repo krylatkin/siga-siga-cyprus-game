@@ -101,13 +101,10 @@ body[data-graphics="2d"] .token[data-token]{
 @keyframes land{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:scale(1.7)}}
 @keyframes sailing{50%{transform:translate(6px,-5px) rotate(3deg)}}
 @keyframes glints{to{transform:translateX(102px)}}
-@keyframes die-toss{0%{transform:translateY(0) rotate(-12deg)}50%{transform:translateY(-9px) rotate(14deg)}100%{transform:translateY(0) rotate(0)}}
 @media(prefers-reduced-motion:no-preference){
   .landing{position:absolute;z-index:8;width:9cqi;aspect-ratio:1;border-radius:50%;border:.55cqi solid #fff9bb;translate:-50% -50%;box-shadow:0 0 1.2cqi #ffab27,inset 0 0 1.2cqi #ffab27;pointer-events:none;animation:land .45s ease-out forwards}
   body:not([data-animation=off]) .sailing{animation:sailing 4s ease-in-out infinite}
   body:not([data-animation=off]) .sea-glints{animation:glints 14s linear infinite}
-  body[data-graphics="2d"] .dice.rolling span{animation:die-toss .22s ease-in-out infinite}
-  body[data-graphics="2d"] .dice.rolling span+span{animation-delay:-.11s}
 }
 body[data-animation=off] .tile.active,.board .tile.lot.active{animation:none}
 @media(prefers-reduced-motion:reduce){.board .tile.lot{transition:none}}
@@ -121,3 +118,45 @@ body[data-animation=off] .tile.active,.board .tile.lot.active{animation:none}
 .board .tile.lot.group-highlight{background:#ffefb9;outline:.43cqi solid var(--lot);outline-offset:-.5cqi}
 .lot-preview{position:fixed;z-index:1010;pointer-events:none;white-space:pre-line;overflow-wrap:anywhere;max-width:min(242px,94vw);padding:11px 15px;border-top:5px solid;border-radius:12px;background:#fffaf0;color:#194449;font:500 14px/1.45 system-ui;box-shadow:0 6px 26px #0e394856}
 .lot-preview strong{display:block;font:700 19px/1.3 Georgia,serif;margin-bottom:4px}
+.die-cube{display:none}
+body[data-dice-color=lagoon]{--die:#097874;--pip:#fff7d9}
+body[data-dice-color=coral]{--die:#c34432;--pip:#fffbef}
+body[data-dice-color=onyx]{--die:#223345;--pip:#ffdc81}
+body[data-graphics="2d"] #dice{--edge:44px;gap:19px}
+@media(max-width:950px){body[data-graphics="2d"] #dice{--edge:29px;gap:13px}}
+body[data-graphics="2d"] #dice span:not([data-face="0"]){
+  width:var(--edge);height:var(--edge);position:relative;font-size:0;background:none;
+  border:none;box-shadow:0 10px 8px -6px #19353570;perspective:340px;animation:none;
+}
+body[data-graphics="2d"] .die-cube{
+  display:block;position:absolute;inset:0;transform-style:preserve-3d;
+  transform:rotateX(-14deg) rotateY(-16deg) rotateX(var(--x,0deg)) rotateY(var(--y,0deg));
+}
+.die-cube b{
+  position:absolute;inset:0;backface-visibility:hidden;border-radius:16%;
+  background:linear-gradient(145deg,#fff3,transparent 58%,#15223226),var(--die,#fff8e4);
+  box-shadow:inset 0 0 0 1px #18272833,inset 0 -2px 3px #25303928;
+  transform:rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg)) translateZ(calc(var(--edge)/2 - .5px));
+}
+.die-cube svg{display:block;width:100%;fill:var(--pip,#173c43)}
+.die-cube b:nth-child(2){--ry:90deg}
+.die-cube b:nth-child(3){--rx:90deg}
+.die-cube b:nth-child(4){--rx:-90deg}
+.die-cube b:nth-child(5){--ry:-90deg}
+.die-cube b:nth-child(6){--ry:180deg}
+[data-face="2"]{--y:-90deg}
+[data-face="3"]{--x:-90deg}
+[data-face="4"]{--x:90deg}
+[data-face="5"]{--y:90deg}
+[data-face="6"]{--y:180deg}
+@keyframes tumble{
+  0%{transform:translateY(0) rotateX(0) rotateY(0)}
+  33%{transform:translateY(-42%) rotateX(170deg) rotateY(120deg)}
+  65%{transform:translateY(6%) rotateX(305deg) rotateY(250deg)}
+  80%{transform:translateY(-12%) rotateX(328deg) rotateY(300deg)}
+  100%{transform:translateY(0) rotateX(346deg) rotateY(344deg)}
+}
+@media(prefers-reduced-motion:no-preference){
+  body[data-graphics="2d"]:not([data-animation=off]) .rolling .die-cube{animation:tumble var(--roll-duration,375ms) linear infinite}
+  body[data-graphics="2d"]:not([data-animation=off]) .rolling span+span .die-cube{animation-direction:reverse}
+}

@@ -5,11 +5,12 @@ const soundEffects = createSoundEffects();
 const sfx = soundEffects.play;
 const choices = {
   graphics: ['classic', '2d'],
+  diceColor: ['ivory', 'lagoon', 'coral', 'onyx'],
   animation: ['normal', 'fast', 'off'],
   speed: ['regular', 'quick', 'turbo'],
   sound: ['classic', 'soft', 'wood'],
 };
-const preferences = { volume: 100, follow: true, ambient: true, effects: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
+const preferences = { diceColor: 'ivory', volume: 100, follow: true, ambient: true, effects: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
 try {
   const saved = JSON.parse(localStorage.getItem('siga-controls'));
   if (Number.isInteger(saved?.volume) && saved.volume >= 0 && saved.volume <= 100) preferences.volume = saved.volume;
@@ -20,6 +21,7 @@ try {
 } catch {}
 soundEffects.volume = preferences.volume;
 document.body.dataset.ambient = String(preferences.ambient);
+document.body.dataset.diceColor = preferences.diceColor;
 soundEffects.profile = preferences.sound;
 let automatic = null;
 let busy = false;
@@ -63,7 +65,10 @@ const { perform, onEvent } = createActionRunner({
     {normal: 1, fast: .4, off: 0}[preferences.animation],
     automatedCommand() ? {regular: 1, quick: .35, turbo: 0}[preferences.speed] : 1,
   )),
-  roll: run => animateDice(run, dice => paintTurnPanel(dice, true)),
+  roll(run) {
+    document.body.style.setProperty("--roll-duration", (375 * run.scale) + "ms");
+    return animateDice(run, dice => paintTurnPanel(dice, true));
+  },
   paint: () => paintTurnPanel(),
   move(run, motion) {
     const player = engine.state.players[motion.player];
@@ -538,6 +543,14 @@ function onBid(amount) {
 function playCommand(command, isRoll = false) {
   return perform(() => {
     const result = dispatchWithEffects(command);
+    if (result.ok && isRoll && preferences.graphics === '2d' && preferences.effects &&
+        currentAnimation && !currentAnimation.skipped() && engine.state.dice[0] === engine.state.dice[1]) {
+      $('#dice').animate?.([
+        { filter: 'none' },
+        { filter: 'drop-shadow(0 0 9px #f4a91d)', transform: 'scale(1.09)' },
+        { filter: 'none' },
+      ], 680 * currentAnimation.scale);
+    }
     if (!result.ok && result.error === 'invalidBid') alert(gameText('invalidBid'));
   }, isRoll);
 }
@@ -653,6 +666,7 @@ function openControls(opener) {
     onPreference(key, value) {
       if (key === 'volume') soundEffects.volume = value;
       if ((key === 'effects' && !value) || (key === 'animation' && value === 'off')) clearEvents();
+      if (key === 'diceColor') document.body.dataset.diceColor = value;
       if (key === 'ambient') document.body.dataset.ambient = String(value);
       if (key === 'graphics') return changeGraphics(value);
       if (key === 'animation') document.body.dataset.animation = value;
