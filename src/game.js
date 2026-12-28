@@ -129,6 +129,7 @@ const formatEvent = (text, event) => eventText(text, event, translate, money, ev
 const tileName = index => cellName(index, engine.skin);
 function fresh(players, theme = engine.skin) {
   if (!session.dispatch({ type: 'new', players, theme }).ok) return false;
+  ownerFilter.value = '';
   actionFailed = false;
   automatic = null;
   session.refresh();
@@ -233,6 +234,32 @@ const tileIcons = {
   beach: '🏖️', tax: '💶', migration: '📋', inspect: '🛂',
 };
 
+const ownerFilter = $('#ownerFilter');
+function highlightOwner() {
+  const id = ownerFilter.value;
+  boardElement.querySelectorAll('.lot').forEach(tile => {
+    tile.classList.toggle('owner-highlight', !!id && tile.dataset.owner === id);
+    tile.classList.toggle('other-owner', !!id && tile.dataset.owner !== id);
+  });
+}
+ownerFilter.onchange = highlightOwner;
+
+function lotPreview(tile, index, asset, owner) {
+  if (!tile.p || preferences.graphics !== '2d') return '';
+  const label = key => translate('dialogs:inspect.' + key);
+  const lines = [
+    label('price') + ' · ' + money(tile.p),
+    label('owner') + ' · ' + (owner?.name ?? label('bank')),
+  ];
+  if (tile.type === 'property') {
+    lines.unshift(translate('board:groups.' + tile.g));
+    if (!asset?.mortgage) lines.push((owner ? translate('dialogs:rentTable') : label('regularRent')) +
+      ' · ' + money(owner ? engine.rent(index) : engine.rentSchedule(index)[0]));
+  }
+  if (asset?.mortgage) lines.push(label('mortgaged'));
+  return lines.join('\n');
+}
+
 function renderBoard(state, player) {
   const themeKey = engine.skin;
   const theme = themes[themeKey];
@@ -254,6 +281,8 @@ function renderBoard(state, player) {
       const owner = asset?.owner != null ? state.players[asset.owner] : null;
       return {
         kind: tile.type,
+        preview: lotPreview(tile, index, asset, owner),
+        group: tile.type === 'property' ? tile.g : undefined,
         name: tileName(index),
         price: tile.p ? money(tile.p) : '',
         amount: tile.amount ? money(tile.amount) : '',
@@ -262,6 +291,7 @@ function renderBoard(state, player) {
         active: player?.pos === index,
         tokens: state ? state.players.filter(p => !p.dead && p.pos === index).map(p => boardToken(p.token)) : null,
         owner: owner ? {
+          id: asset.owner,
           name: owner.name,
           color: playerTokens[owner.token]?.color,
           mortgaged: asset.mortgage,
@@ -278,6 +308,18 @@ function renderBoard(state, player) {
     preferences.graphics = 'classic';
     paintBoard(snapshot, 'classic');
     alert(controlsText('graphicsError'));
+  }
+  ownerFilter.hidden = preferences.graphics !== '2d' || !state;
+  const selected = ownerFilter.value;
+  ownerFilter.replaceChildren(new Option(gameText('allOwners'), ''));
+  if (!ownerFilter.hidden) {
+    state.players.forEach((p, index) => {
+      if (!p.dead && own(index).length) ownerFilter.add(new Option(p.name, String(index)));
+    });
+    ownerFilter.value = selected;
+    if (ownerFilter.selectedIndex < 0) ownerFilter.selectedIndex = 0;
+    ownerFilter.disabled = ownerFilter.options.length === 1;
+    highlightOwner();
   }
   document.body.dataset.graphics = preferences.graphics;
   document.body.dataset.animation = preferences.animation;

@@ -1,9 +1,11 @@
 import { tileRect } from './geometry.mts';
 import { createClassicToken, type ClassicToken } from './token.mts';
 
-type Owner = Readonly<{ name: string; color?: string; mortgaged: boolean; level: number }>;
+type Owner = Readonly<{ id?: number; name: string; color?: string; mortgaged: boolean; level: number }>;
 type Cell = Readonly<{
   kind: string;
+  group?: number;
+  preview?: string;
   name: string;
   price: string;
   amount: string;

@@ -52,6 +52,8 @@
   "fitBoardLabel": "Show the entire board",
   "fitBoardHint": "Show the entire board (100%)",
   "zoomIn": "Zoom in",
+  "highlightOwner": "Highlight player properties",
+  "allOwners": "All properties",
   "findPlayer": "Find player",
   "findPlayerHint": "Show the current player’s space",
   "fullScreen": "Full screen",

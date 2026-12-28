@@ -64,28 +64,61 @@ for (const during of ['dice', 'movement']) {
   assert.equal(game.get('#board').querySelectorAll('[data-cell="0"] [data-token="1"]').length, 1);
 }
 
-for (const options of [{}, { effects: false }, { animation: 'off' }, { reducedMotion: true }]) {
+for (const options of [{}, { animation: 'fast' }, { effects: false }, { animation: 'off' }, { reducedMotion: true }]) {
   const storage = new Map([[key, fixture('card')], ['siga-controls', JSON.stringify(options)]]);
   const game = await loadAdapter({ storage, reducedMotion: options.reducedMotion });
   const animations = [];
-  game.get('body').ownerDocument.defaultView.Element.prototype.animate = function () {
-    const animation = { cancel() { this.oncancel(); } };
+  game.get('body').ownerDocument.defaultView.Element.prototype.animate = function (frames, duration) {
+    const animation = { element: this, duration, cancel() { this.oncancel(); } };
     animations.push(animation);
     return animation;
   };
   game.get('#card').click();
   assert.equal(game.engine.P().cash, 1650);
-  if (!Object.keys(options).length) {
+  if (!Object.keys(options).length || options.animation === 'fast') {
+    const receipt = game.get('.cash-fx');
+    assert.equal(animations.find(item => item.element === receipt).duration, 4500);
     assert.match(game.get('.cash-fx').textContent, /\+€50/);
     assert.match(game.get('.cash-fx strong').textContent, /1.600\n€1.650/);
+    game.get('#next').click();
+    assert.equal(game.get('.cash-fx'), receipt);
     const count = animations.length;
     for (const animation of animations) animation.onfinish();
     game.render();
     assert.equal(animations.length, count);
     const restored = await loadAdapter({ storage });
-    assert.equal(restored.engine.P().cash, 1650);
+    assert.equal(restored.engine.state.players[0].cash, 1650);
     assert.equal(restored.get('.cash-fx'), null);
   }
   assert.equal(game.get('.cash-fx'), null);
 }
-console.log('PASS: graphics switching, single payments, optional cash effects and reduced motion.');
+{
+  const state = JSON.parse(fixture('legacy'));
+  state.assets[1].owner = 0;
+  state.assets[2].owner = 0;
+  const game = await loadAdapter({ storage: new Map([[key, JSON.stringify(state)]]) });
+  game.get('[data-mode="2d"]').click();
+  const drawings = new Set();
+  for (let level = 0; level <= 5; level++) {
+    game.engine.state.assets[1].level = level;
+    game.render();
+    drawings.add(game.get('[data-cell="1"] .district svg').innerHTML);
+  }
+  assert.equal(drawings.size, 6);
+  game.engine.state.assets[1].level = 0;
+  game.engine.state.assets[1].mortgage = true;
+  game.render();
+  assert.ok(game.get('[data-cell="1"].pledged'));
+  assert.ok(game.get('[data-cell="1"]').style.getPropertyValue('--holder'));
+  const tile = game.get('[data-cell="1"]');
+  tile.onpointerenter({ pointerType: "mouse", buttons: 0 });
+  assert.ok(game.get('[data-cell="2"].group-highlight'));
+  assert.match(game.get(".lot-preview").textContent, /Лефкара.*залоге/s);
+  tile.onpointerleave();
+  assert.equal(game.get(".lot-preview"), null);
+  await game.changeControl("#ownerFilter", "0");
+  assert.ok(tile.classList.contains("owner-highlight"));
+  game.get('[data-mode="classic"]').click();
+  assert.ok(game.get("#ownerFilter").hidden);
+}
+console.log('PASS: graphics switching, cash effects, reduced motion and district development.');

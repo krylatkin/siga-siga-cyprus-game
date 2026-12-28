@@ -27,8 +27,31 @@
     fit.title = translate('game:fitBoardHint');
     fit.textContent = scale === 1 ? translate('game:fitBoard') : Math.round(scale * 100) + '%';
   }
+  let frame = 0;
+  function stopZoom() {
+    if (frame) window.cancelAnimationFrame(frame);
+    frame = 0;
+  }
+  function smooth() {
+    return window.requestAnimationFrame && !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+      document.body.dataset.animation !== 'off';
+  }
+  function zoomTo(target, point, after) {
+    stopZoom();
+    target = clamp(target, 1, 3);
+    const start = scale;
+    const duration = document.body.dataset.animation === 'fast' ? 100 : 220;
+    function tick(time) {
+      const t = Math.min(1, (time - began) / duration);
+      setZoom(start + (target - start) * (1 - (1 - t) ** 3), point);
+      if (t < 1) frame = window.requestAnimationFrame(tick);
+      else { frame = 0; after?.(); }
+    }
+    if (!smooth() || start === target) { setZoom(target, point); after?.(); return; }
+    const began = performance.now();
+    frame = window.requestAnimationFrame(tick);
+  }
   function setZoom(value, point, anchor) {
-    if (!mobile.matches) return;
     const rect = bounds(), oldW = actualWidth();
     const local = point || {x:rect.width / 2,y:rect.height / 2};
     const normalized = anchor || {x:(viewport.scrollLeft + local.x) / oldW, y:(viewport.scrollTop + local.y) / oldW};
@@ -41,15 +64,16 @@
   }
   function follow(index, force = false) {
     if (!force && typeof preferences !== 'undefined' && !preferences.follow) return;
-    if (!mobile.matches || scale === 1 || pinch || !Number.isInteger(index)) return;
+    if (scale === 1 || pinch || !Number.isInteger(index)) return;
     const [x,y] = tileCenter(index);
     const w = actualWidth(), left = x*w/100, top = y*w/100;
     // Leave the token visible, only moving the camera when it approaches an edge.
     const inset = Math.min(35,viewport.clientWidth * .12);
     if (!force && left >= viewport.scrollLeft+inset && left <= viewport.scrollLeft+viewport.clientWidth-inset &&
         top >= viewport.scrollTop+inset && top <= viewport.scrollTop+viewport.clientHeight-inset) return;
-    viewport.scrollLeft = left - viewport.clientWidth / 2;
-    viewport.scrollTop = top - viewport.clientHeight / 2;
+    const x0 = left - viewport.clientWidth / 2, y0 = top - viewport.clientHeight / 2;
+    if (smooth() && viewport.scrollTo) viewport.scrollTo({left:x0, top:y0, behavior:'smooth'});
+    else { viewport.scrollLeft = x0; viewport.scrollTop = y0; }
   }
   function onRender(index) {
     const changed = index !== current;
@@ -74,16 +98,48 @@
       }
     }
   }
-  minus.onclick = () => setZoom(scale-.5);
-  plus.onclick = () => setZoom(scale+.5);
-  fit.onclick = () => setZoom(1);
-  locate.onclick = () => {if (current === null) return; if (scale < 2) setZoom(2); follow(current,true);};
+  minus.onclick = () => zoomTo(scale-.5);
+  plus.onclick = () => zoomTo(scale+.5);
+  fit.onclick = () => zoomTo(1);
+  locate.onclick = () => {
+    if (current !== null) zoomTo(Math.max(scale, 2), null, () => follow(current, true));
+  };
+  let drag = null;
+  viewport.addEventListener('pointerdown', e => {
+    if (scale === 1 || e.pointerType !== 'mouse' || e.button !== 0) return;
+    stopZoom();
+    drag = { id:e.pointerId, x:e.clientX, y:e.clientY, left:viewport.scrollLeft, top:viewport.scrollTop };
+  });
+  viewport.addEventListener('pointermove', e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    if (!(e.buttons & 1)) { drag = null; return; }
+    const dx = drag.x - e.clientX, dy = drag.y - e.clientY;
+    if (!drag.moving && Math.hypot(dx,dy) < 5) return;
+    if (!drag.moving) {
+      viewport.setPointerCapture(e.pointerId);
+      viewport.dataset.dragging = 'true';
+      drag.moving = true;
+    }
+    viewport.scrollLeft = drag.left + dx;
+    viewport.scrollTop = drag.top + dy;
+  });
+  function endDrag(e) {
+    if (drag?.id !== e.pointerId) return;
+    if (drag.moving) suppressClickUntil = Date.now() + 120;
+    delete viewport.dataset.dragging;
+    drag = null;
+  }
+  viewport.addEventListener('pointerup', endDrag);
+  viewport.addEventListener('pointercancel', endDrag);
+  viewport.addEventListener('lostpointercapture', endDrag);
+  viewport.addEventListener('dragstart', e => e.preventDefault());
   tabs.forEach(b => b.onclick = () => setTab(b.dataset.mobileTab, true));
   setTab('board');
   const distance = (a,b) => Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
   function midpoint(a,b) {const r=bounds();return {x:(a.clientX+b.clientX)/2-r.left,y:(a.clientY+b.clientY)/2-r.top};}
   viewport.addEventListener('touchstart', e => {
-    if (!mobile.matches || e.touches.length !== 2) return;
+    if (e.touches.length !== 2) return;
+    stopZoom();
     const [a,b]=e.touches,p=midpoint(a,b),w=actualWidth();
     pinch={distance:Math.max(distance(a,b),1),scale,anchor:{x:(viewport.scrollLeft+p.x)/w,y:(viewport.scrollTop+p.y)/w}};
     suppressClickUntil=Date.now()+1000;
@@ -103,6 +159,7 @@
     const active=!!document.fullscreenElement||compact;
     const label=translate(active ? 'game:exitFullScreen' : document.fullscreenEnabled ? 'game:fullScreen' : 'game:compactView');
     full.setAttribute('aria-label',label);full.setAttribute('title',label);full.setAttribute('aria-pressed',String(active));full.textContent=active?'✕':'⛶';
+    if (!mobile.matches) full.textContent += ' ' + label;
   }
   function toggleCompact(){compact=!compact;document.body.classList.toggle('compact-view',compact);paintFull();}
   full.onclick=async()=>{
@@ -112,6 +169,9 @@
     toggleCompact();
   };
   document.addEventListener('fullscreenchange',paintFull);
+  document.addEventListener('keydown', e => {
+    if (compact && e.key === 'Escape' && !document.querySelector('dialog[open]')) toggleCompact();
+  });
   function sizeDock(){
     const root=document.documentElement;
     const { height, top: dockTop } = dock.getBoundingClientRect();
@@ -122,8 +182,9 @@
     root.style.setProperty('--fit-board',available+'px');
   }
   function layoutChange(){
+    stopZoom();
     scale=1;paintZoom();viewport.scrollLeft=0;viewport.scrollTop=0;
-    if(!mobile.matches&&compact){compact=false;document.body.classList.remove('compact-view');}
+
     paintFull();sizeDock();
   }
   if(mobile.addEventListener)mobile.addEventListener('change',layoutChange);else mobile.addListener(layoutChange);
