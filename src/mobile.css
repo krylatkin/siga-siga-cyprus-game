@@ -126,8 +126,9 @@
   .boardscroll{width:100%;aspect-ratio:1;scrollbar-width:none;overscroll-behavior:contain}
   .boardscroll .board{max-width:none;width:var(--board-width,100%);margin:0}
   body.compact-view header{display:none}
+  :fullscreen header{display:none}
   body.compact-view main,:fullscreen main{padding-block:6px}
-  body.compact-view .boardarea,:fullscreen .boardarea{width:min(100%,max(480px,100dvh - 135px));justify-self:center}
+  body.compact-view .boardarea,:fullscreen .boardarea{width:min(100%,max(480px,100dvh - 145px));justify-self:center}
 }
 .boardscroll:not([data-zoom="1"]){cursor:grab;user-select:none}
 .boardscroll[data-dragging] *{cursor:grabbing!important}

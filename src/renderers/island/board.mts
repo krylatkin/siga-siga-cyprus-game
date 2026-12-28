@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { mountPreview } from './preview.mts';
 import { district } from './district.mts';
 import harbour from './harbour.svg?raw';
 import { mountClassicBoard, type ClassicBoardSnapshot } from '../classic/board.mts';
@@ -12,6 +13,7 @@ const icons: Record<string, string> = {
 export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mountClassicBoard>[1]) {
   const paint = mountClassicBoard(board, onSelect);
   const doc = board.ownerDocument;
+  const preview = mountPreview(board);
   let scene: HTMLElement | undefined;
 
   function island(snapshot: Snapshot) {
@@ -50,15 +52,18 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
       label.append(badge, name, price);
       tile.prepend(label);
       if (cell.owner) {
+        tile.dataset.owner = String(cell.owner.id);
         tile.style.setProperty('--holder', cell.owner.color ?? '#245e60');
         tile.classList.toggle('pledged', cell.owner.mortgaged);
         tile.title += ' · ' + tile.querySelector('.owner')!.textContent;
         tile.setAttribute('aria-label', tile.title);
       }
+      if (cell.preview) preview.bind(tile, cell.preview);
     });
   }
 
   return (snapshot: Snapshot, mode: 'classic' | '2d') => {
+    preview.hide();
     if (mode === '2d') {
       paint({ ...snapshot, center: null });
       island(snapshot);

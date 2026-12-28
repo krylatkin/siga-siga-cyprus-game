@@ -35,6 +35,8 @@
   "fitBoardLabel": "Показать всё поле",
   "fitBoardHint": "Показать всё поле (100%)",
   "zoomIn": "Увеличить поле",
+  "highlightOwner": "Показать владения игрока",
+  "allOwners": "Все владения",
   "findPlayer": "К игроку",
   "findPlayerHint": "Показать клетку текущего игрока",
   "fullScreen": "На весь экран",

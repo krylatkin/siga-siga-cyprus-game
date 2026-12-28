@@ -77,3 +77,13 @@
 }
 body[data-animation=off] .tile.active,.board .tile.lot.active{animation:none}
 @media(prefers-reduced-motion:reduce){.board .tile.lot{transition:none}}
+#ownerFilter{font-size:13px;width:auto;max-width:180px;min-width:0;margin:0;padding:7px 9px;border-radius:9px}
+@media(max-width:600px){
+  .board-tools{flex-wrap:wrap}
+  #ownerFilter{order:3;flex:1 0 100%;max-width:none;min-height:36px;font-size:16px}
+}
+.board .tile.lot.other-owner:not(.active,.group-highlight,:hover,:focus-visible){opacity:.54}
+.board .tile.lot.owner-highlight{outline:.5cqi solid var(--holder);outline-offset:-.52cqi;box-shadow:inset 0 0 1.8cqi var(--holder)}
+.board .tile.lot.group-highlight{background:#ffefb9;outline:.43cqi solid var(--lot);outline-offset:-.5cqi}
+.lot-preview{position:fixed;z-index:1010;pointer-events:none;white-space:pre-line;overflow-wrap:anywhere;max-width:min(242px,94vw);padding:11px 15px;border-top:5px solid;border-radius:12px;background:#fffaf0;color:#194449;font:500 14px/1.45 system-ui;box-shadow:0 6px 26px #0e394856}
+.lot-preview strong{display:block;font:700 19px/1.3 Georgia,serif;margin-bottom:4px}

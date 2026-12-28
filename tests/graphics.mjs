@@ -106,5 +106,15 @@ for (const options of [{}, { effects: false }, { animation: 'off' }, { reducedMo
   game.render();
   assert.ok(game.get('[data-cell="1"].pledged'));
   assert.ok(game.get('[data-cell="1"]').style.getPropertyValue('--holder'));
+  const tile = game.get('[data-cell="1"]');
+  tile.onpointerenter({ pointerType: "mouse", buttons: 0 });
+  assert.ok(game.get('[data-cell="2"].group-highlight'));
+  assert.match(game.get(".lot-preview").textContent, /Лефкара.*залоге/s);
+  tile.onpointerleave();
+  assert.equal(game.get(".lot-preview"), null);
+  await game.changeControl("#ownerFilter", "0");
+  assert.ok(tile.classList.contains("owner-highlight"));
+  game.get('[data-mode="classic"]').click();
+  assert.ok(game.get("#ownerFilter").hidden);
 }
 console.log('PASS: graphics switching, cash effects, reduced motion and district development.');
