@@ -49,3 +49,26 @@ effects.enabled = true;
 context.createGain = () => { throw new Error('Audio unavailable'); };
 effects.play('property');
 console.log('PASS: gesture, mute, optional Web Audio and isolated dice noise.');
+
+{
+  let loops = 0;
+  const audio = createSoundEffects(() => ({
+    ...context, state: 'running',
+    createGain: () => ({ connect() {}, disconnect() {}, gain: { setTargetAtTime() {} } }),
+    createBufferSource: () => ({ connect() {}, disconnect() {}, start() { loops++; }, stop() { loops--; } }),
+  }));
+  audio.ambience = 'surf';
+  assert.equal(loops, 0);
+  audio.unlock();
+  assert.equal(loops, 1);
+  audio.ambience = 'rain';
+  audio.unlock();
+  assert.equal(loops, 1);
+  audio.islandVisible = false;
+  assert.equal(loops, 0);
+  audio.islandVisible = true;
+  audio.ambience = 'crickets';
+  assert.equal(loops, 1);
+  audio.enabled = false;
+  assert.equal(loops, 0);
+}

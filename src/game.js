@@ -10,18 +10,22 @@ const choices = {
   diceColor: ['ivory', 'lagoon', 'coral', 'onyx'],
   animation: ['normal', 'fast', 'off'],
   speed: ['regular', 'quick', 'turbo'],
+  ambience: ['silentIsland', 'adaptive', 'surf', 'rain', 'crickets'],
   sound: ['classic', 'soft', 'wood'],
 };
-const preferences = { weather: 'clearSky', daylight: 'cycle', diceColor: 'ivory', volume: 100, follow: true, ambient: true, effects: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
+const preferences = { ambience: 'silentIsland', ambienceVolume: 35, weather: 'clearSky', daylight: 'cycle', diceColor: 'ivory', volume: 100, follow: true, ambient: true, effects: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
 try {
   const saved = JSON.parse(localStorage.getItem('siga-controls'));
-  if (Number.isInteger(saved?.volume) && saved.volume >= 0 && saved.volume <= 100) preferences.volume = saved.volume;
+  for (const key of ['volume', 'ambienceVolume']) {
+    if (Number.isInteger(saved?.[key]) && saved[key] >= 0 && saved[key] <= 100) preferences[key] = saved[key];
+  }
   for (const key of ['follow', 'ambient', 'effects']) if (typeof saved?.[key] === 'boolean') preferences[key] = saved[key];
   for (const [key, values] of Object.entries(choices)) {
     if (values.includes(saved?.[key])) preferences[key] = saved[key];
   }
 } catch {}
 soundEffects.volume = preferences.volume;
+soundEffects.ambienceVolume = preferences.ambienceVolume;
 document.body.dataset.ambient = String(preferences.ambient);
 document.body.dataset.diceColor = preferences.diceColor;
 document.body.dataset.weather = preferences.weather;
@@ -273,11 +277,19 @@ function lotPreview(tile, index, asset, owner) {
   return lines.join('\n');
 }
 
+function updateIslandSound() {
+  const scene = preferences.ambience;
+  const adaptive = preferences.weather !== 'clearSky' ? 'rain' :
+    boardElement.dataset.time === 'nightfall' ? 'crickets' : 'surf';
+  soundEffects.ambience = scene === 'silentIsland' ? 'off' : scene === 'adaptive' ? adaptive : scene;
+}
+
 function paintDaylight() {
   const round = engine.state?.round ?? 1;
   boardElement.dataset.time = preferences.daylight === 'cycle'
     ? choices.daylight[1 + Math.floor((round - 1) / 3) % 4]
     : preferences.daylight;
+  updateIslandSound();
 }
 
 function renderBoard(state, player) {
@@ -621,6 +633,9 @@ function paintSound() {
 }
 
 function initSound() {
+  const visibility = () => { soundEffects.islandVisible = document.visibilityState !== 'hidden'; };
+  document.addEventListener('visibilitychange', visibility);
+  visibility();
   paintSound();
   document.addEventListener('pointerdown', soundEffects.unlock, { passive: true });
   document.addEventListener('keydown', soundEffects.unlock);
@@ -687,7 +702,7 @@ function openControls(opener) {
     mode: automatic?.mode ?? 'manual',
     onPreview() { soundEffects.unlock(); sfx('dice'); },
     onPreference(key, value) {
-      if (key === 'volume') soundEffects.volume = value;
+      if (key === 'volume' || key === 'ambienceVolume') soundEffects[key] = value;
       if ((key === 'effects' && !value) || (key === 'animation' && value === 'off')) clearEvents();
       if (key === 'diceColor' || key === 'weather') document.body.dataset[key] = value;
       if (key === 'ambient') document.body.dataset.ambient = String(value);
@@ -695,6 +710,7 @@ function openControls(opener) {
       if (key === 'animation') document.body.dataset.animation = value;
       if (value !== 'mute') preferences[key] = value;
       if (key === 'daylight') paintDaylight();
+      if (key === 'weather' || key === 'ambience') updateIslandSound();
       if (key === 'sound') {
         soundEffects.profile = preferences.sound;
         soundEffects.enabled = value !== 'mute';

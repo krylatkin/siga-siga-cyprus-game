@@ -4,9 +4,9 @@ import { version } from '../../package.json' with { type: 'json' };
 import { DialogHeader } from './DialogHeader.tsx';
 import { LanguagePreference } from './LanguagePreference.tsx';
 
-type Setting = 'weather' | 'daylight' | 'diceColor' | 'graphics' | 'animation' | 'speed' | 'sound';
+type Setting = 'ambience' | 'weather' | 'daylight' | 'diceColor' | 'graphics' | 'animation' | 'speed' | 'sound';
 type Mode = 'manual' | 'simple' | 'full';
-type Preferences = Record<Setting, string> & { volume: number; follow: boolean; ambient: boolean; effects: boolean };
+type Preferences = Record<Setting, string> & { volume: number; ambienceVolume: number; follow: boolean; ambient: boolean; effects: boolean };
 const sections = ['gameTab', 'graphics', 'soundTab', 'motionTab'] as const;
 export type ControlsProps = {
   choices: Record<Setting, readonly string[]>;
@@ -25,6 +25,7 @@ export function ControlsDialog(props: ControlsProps & { onClose: () => void }) {
   const [mode, setMode] = useState(props.mode);
   const [player, setPlayer] = useState(props.player);
   const [volume, setVolume] = useState(props.initial.volume);
+  const [islandVolume, setIslandVolume] = useState(props.initial.ambienceVolume);
   const [muted, setMuted] = useState(props.initial.sound === 'mute');
 
   function select(key: Setting) {
@@ -89,6 +90,15 @@ export function ControlsDialog(props: ControlsProps & { onClose: () => void }) {
         </label>
         <button id="previewSound" type="button" className="ghost" disabled={muted || !volume}
           onClick={props.onPreview}>▷ {t('preview')}</button>
+        {select('ambience')}
+        <label className="volume-label">{t('ambienceVolume')} <output>{islandVolume}%</output>
+          <input id="pref-ambienceVolume" type="range" min="0" max="100" step="5" value={islandVolume} disabled={muted}
+            onChange={event => {
+              const next = Number(event.currentTarget.value);
+              setIslandVolume(next);
+              props.onPreference('ambienceVolume', next);
+            }} />
+        </label>
       </section>
       <section id="group-motionTab" hidden={section !== 'motionTab'}>
         {select('animation')}

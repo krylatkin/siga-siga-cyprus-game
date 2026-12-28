@@ -1,3 +1,4 @@
+import { islandBuffer, type Soundscape } from './island.mts';
 export type SoundKind = 'click' | 'dice' | 'step' | 'income' | 'property' | 'expense' | 'build'
   | 'auction' | 'event' | 'win' | 'turn';
 
@@ -22,6 +23,36 @@ export function createSoundEffects(createContext: () => AudioContext | null = br
 
   let output: GainNode | undefined;
   let volume = 1;
+  let scene: Soundscape = 'off';
+  let level = .35;
+  let visible = true;
+  let loop: { scene: Soundscape; source: AudioBufferSourceNode; gain: GainNode } | undefined;
+
+  function syncIsland() {
+    try {
+      const audible = enabled && visible && level > 0 && scene !== 'off';
+      if (loop && (!audible || scene !== loop.scene)) {
+        const previous = loop;
+        loop = undefined;
+        previous.source.stop();
+        previous.source.disconnect();
+        previous.gain.disconnect();
+      }
+      if (!context || !audible || scene === 'off') return;
+      if (!loop) {
+        const source = context.createBufferSource();
+        const gain = context.createGain();
+        source.buffer = islandBuffer(context, scene);
+        source.loop = true;
+        source.connect(gain);
+        gain.gain.value = 0;
+        gain.connect(context.destination);
+        source.start();
+        loop = { scene, source, gain };
+      }
+      loop.gain.gain.setTargetAtTime(level, context.currentTime, .08);
+    } catch { /* Optional audio must never interrupt a match. */ }
+  }
 
   function tone(ctx: AudioContext, freq: number, duration: number, delay = 0,
                 volume = .075, type: OscillatorType = 'sine', endFreq = freq) {
@@ -98,6 +129,7 @@ export function createSoundEffects(createContext: () => AudioContext | null = br
         output.gain.value = volume;
         output.connect(context.destination);
       }
+      if (!loop) syncIsland();
       if (context?.state === 'suspended') void context.resume().catch(() => {});
     } catch {
       // A later gesture may be able to start audio.
@@ -130,6 +162,11 @@ export function createSoundEffects(createContext: () => AudioContext | null = br
     },
     set profile(value: typeof profile) { profile = value; },
     get enabled() { return enabled; },
-    set enabled(value: boolean) { enabled = value; },
+    set enabled(value: boolean) { enabled = value; syncIsland(); },
+    set islandVisible(value: boolean) { visible = value; syncIsland(); },
+    set ambience(value: Soundscape) {
+      if (scene !== value) { scene = value; syncIsland(); }
+    },
+    set ambienceVolume(value: number) { level = Math.min(100, Math.max(0, value)) / 100; syncIsland(); },
   };
 }
