@@ -160,3 +160,26 @@ body[data-graphics="2d"] .die-cube{
   body[data-graphics="2d"]:not([data-animation=off]) .rolling .die-cube{animation:tumble var(--roll-duration,375ms) linear infinite}
   body[data-graphics="2d"]:not([data-animation=off]) .rolling span+span .die-cube{animation-direction:reverse}
 }
+
+.harbour :is(.stars,.lights,.twilight){opacity:0}
+.harbour .beacon{opacity:.22;transform-origin:0 0}
+.harbour .lantern{opacity:.6}
+.harbour .fronds{transform-origin:320px 600px}
+.harbour .breakers{opacity:.8}
+@keyframes foam{from{transform:translateY(-8px);opacity:.2}to{transform:translateY(5px);opacity:.95;stroke-dashoffset:30}}
+@keyframes cruise{50%{transform:translate(50px,-6px)}}
+@keyframes drift{to{transform:translateX(65px)}}
+@keyframes flock{0%{transform:translate(-260px,10px)}50%{transform:translate(105px,-16px)}100%{transform:translate(560px,30px)}}
+@keyframes sweep{0%,100%{transform:scaleX(1) rotate(-8deg)}50%{transform:scaleX(-1) rotate(7deg)}}
+@keyframes sway{to{transform:skewX(1.7deg)}}
+@media(prefers-reduced-motion:no-preference){
+  body[data-ambient=true]:not([data-animation=off]) .harbour{
+    & .breakers{animation:foam 3.8s ease-in-out infinite alternate}
+    & .yacht{animation:cruise 22s ease-in-out infinite}
+    & .cloud-bank{animation:drift 38s ease-in-out alternate infinite}
+    & .cloud-shadow{animation:drift 38s ease-in-out alternate infinite}
+    & .gulls{animation:flock 24s linear -9s infinite}
+    & .beacon{animation:sweep 8s linear infinite}
+    & .fronds{animation:sway 4.5s ease-in-out alternate infinite}
+  }
+}
