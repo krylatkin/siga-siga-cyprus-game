@@ -88,4 +88,23 @@ for (const options of [{}, { effects: false }, { animation: 'off' }, { reducedMo
   }
   assert.equal(game.get('.cash-fx'), null);
 }
-console.log('PASS: graphics switching, single payments, optional cash effects and reduced motion.');
+{
+  const state = JSON.parse(fixture('legacy'));
+  state.assets[1].owner = 0;
+  state.assets[2].owner = 0;
+  const game = await loadAdapter({ storage: new Map([[key, JSON.stringify(state)]]) });
+  game.get('[data-mode="2d"]').click();
+  const drawings = new Set();
+  for (let level = 0; level <= 5; level++) {
+    game.engine.state.assets[1].level = level;
+    game.render();
+    drawings.add(game.get('[data-cell="1"] .district svg').innerHTML);
+  }
+  assert.equal(drawings.size, 6);
+  game.engine.state.assets[1].level = 0;
+  game.engine.state.assets[1].mortgage = true;
+  game.render();
+  assert.ok(game.get('[data-cell="1"].pledged'));
+  assert.ok(game.get('[data-cell="1"]').style.getPropertyValue('--holder'));
+}
+console.log('PASS: graphics switching, cash effects, reduced motion and district development.');

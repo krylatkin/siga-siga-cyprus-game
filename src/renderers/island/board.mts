@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { district } from './district.mts';
 import harbour from './harbour.svg?raw';
 import { mountClassicBoard, type ClassicBoardSnapshot } from '../classic/board.mts';
 
@@ -32,9 +33,15 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
       const label = doc.createElement('span');
       label.className = 'lot-label';
       const badge = doc.createElement('b');
-      badge.textContent = cell.kind === 'property' && cell.icon ? cell.icon :
-        index === 16 || index === 35 ? '⚓︎' : index === 29 ? '≈' : icons[cell.kind] ?? '';
-      if (cell.kind === 'property' && !cell.icon) badge.className = 'villa-icon';
+      if (cell.group != null) {
+        const level = cell.owner?.level ?? 0;
+        tile.dataset.group = String(cell.group);
+        tile.dataset.level = String(level);
+        badge.className = 'district';
+        badge.innerHTML = district(cell.group, level, !!cell.owner);
+      } else {
+        badge.textContent = index === 16 || index === 35 ? '⚓︎' : index === 29 ? '≈' : icons[cell.kind] ?? '';
+      }
       const name = doc.createElement('strong');
       if (cell.name.split(/[ -]/).some(word => word.length >= 9)) name.className = 'long-name';
       name.textContent = cell.name;
@@ -43,6 +50,8 @@ export function mountBoard(board: HTMLElement, onSelect: Parameters<typeof mount
       label.append(badge, name, price);
       tile.prepend(label);
       if (cell.owner) {
+        tile.style.setProperty('--holder', cell.owner.color ?? '#245e60');
+        tile.classList.toggle('pledged', cell.owner.mortgaged);
         tile.title += ' · ' + tile.querySelector('.owner')!.textContent;
         tile.setAttribute('aria-label', tile.title);
       }

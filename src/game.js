@@ -254,6 +254,7 @@ function renderBoard(state, player) {
       const owner = asset?.owner != null ? state.players[asset.owner] : null;
       return {
         kind: tile.type,
+        group: tile.type === 'property' ? tile.g : undefined,
         name: tileName(index),
         price: tile.p ? money(tile.p) : '',
         amount: tile.amount ? money(tile.amount) : '',

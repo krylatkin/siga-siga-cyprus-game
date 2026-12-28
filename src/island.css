@@ -44,15 +44,18 @@
 .board .tile.lot.active,.board .tile.lot.trail{background:#fff0a5;outline:.42cqi solid #f28226;outline-offset:-.52cqi;box-shadow:0 0 1.5cqi #ffd359}
 .board .lot .markers{position:absolute;top:.35cqi;right:.3cqi;max-width:95%;gap:0}
 .end .long-name{font-size:1.1cqi}
-.lot-label .villa-icon{
-  position:relative;display:block;width:2.4cqi;height:1.55cqi;margin:.85cqi auto 0;
-  background:linear-gradient(to right,#ffe2af 68%,#e0ad72 68%);border-bottom:.22cqi solid #2d6565;
-}
-.villa-icon::before{content:"";position:absolute;inset:-.9cqi -.29cqi auto;height:1.1cqi;background:var(--lot);clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
-.villa-icon::after{content:"";position:absolute;bottom:0;left:.37cqi;width:.54cqi;height:.91cqi;border-radius:.25cqi .25cqi 0 0;background:#215562;box-shadow:.8cqi -.14cqi 0 -.1cqi #297178}
+.district{display:block;width:100%;border-radius:.46cqi;overflow:hidden}
+.district svg{display:block;width:100%}
+.lot.end[data-group] .lot-label{padding:1.36cqi .22cqi .15cqi;gap:.24cqi}
+.lot.side[data-group] .lot-label{grid-template-columns:5.25cqi minmax(0,1fr);gap:.22cqi}
+.lot.side[data-group] strong{font-size:1.13cqi}
+.lot.pledged .lot-label{filter:grayscale(.85) brightness(.68)}
+.board .tile.lot.pledged{background:#d6d3c9}
+.lot[data-group] .markers{z-index:2}
+.lot[data-group] .lot-label .district{visibility:visible}
 .lot.side:has(.markers .token) .markers{right:auto;left:.3cqi}
-.lot.side:has(.markers .token) .lot-label b{visibility:hidden}
-.lot.end:has(.markers .token) .lot-label b{visibility:hidden}
+.lot.side:has(.markers .token) .lot-label b:not(.district){visibility:hidden}
+.lot.end:has(.markers .token) .lot-label b:not(.district){visibility:hidden}
 .lot.end:has(.markers .token) .markers{right:50%;transform:translateX(50%);width:100%}
 .board .lot .token.tiny{width:3.3cqi;height:3.3cqi;border-width:.25cqi;box-shadow:0 .25cqi .45cqi #042e4877}
 .board .lot .token+.token{margin-left:-1cqi}
