@@ -9,10 +9,10 @@ type InspectCell = Readonly<
   | { kind: 'property' | 'transport' | 'utility'; price: number; owner: string | null; mortgage: number;
     mortgaged: boolean; ownerColor?: string;
     managed: ManagedProperty | null; onAction: ManageDialogProps['onAction'];
-    purchase: { affordable: boolean; choose(type: 'buy' | 'auction'): void } | null;
+    purchase: { auctions: boolean; affordable: boolean; choose(type: 'buy' | 'auction'): void } | null;
     property: Readonly<{ group: number; rents: number[]; buildPrice: number; current: number | null; owned: number; total: number }> | null }
-  | { kind: 'tax'; amount: number }
-  | { kind: 'start' | 'beach' | 'migration' | 'inspect' | 'chance' | 'daily' }
+  | { kind: 'tax' | 'start'; amount: number }
+  | { kind: 'beach' | 'migration' | 'inspect' | 'chance' | 'daily' }
 >;
 
 export type InspectDialogProps = Readonly<{ index: number; theme: string; color: string; cell: InspectCell }>;
@@ -64,11 +64,11 @@ export function InspectDialog({ index, theme, color, cell, onClose, formatMoney 
       {cell.managed && <PropertyActions item={cell.managed} onAction={cell.onAction} formatMoney={formatMoney} />}
       {purchase && <div className="actions">
         <button disabled={!purchase.affordable} onClick={() => purchase.choose('buy')}>{t('game:buy', { price: formatMoney(cell.price) })}</button>
-        <button className="secondary" onClick={() => purchase.choose('auction')}>{t('game:auction')}</button>
+        <button className="secondary" onClick={() => purchase.choose('auction')}>{t(purchase.auctions ? 'game:auction' : 'game:skipBuy')}</button>
       </div>}
     </div>;
   } else {
-    const amount = cell.kind === 'tax' ? cell.amount : cell.kind === 'start' ? 200 : 50;
+    const amount = cell.kind === 'tax' || cell.kind === 'start' ? cell.amount : 50;
     details = <p>{t('inspect.' + cell.kind, { amount: formatMoney(amount) })}</p>;
   }
 

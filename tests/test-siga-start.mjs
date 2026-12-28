@@ -17,3 +17,26 @@ get('#newBtn').click();assert(get('#dialog').open);assert(get('#dialogBody').inn
 await changeControl('#count', '4');get('#startGame').click();
 const s=engine.state;assert.equal(s.players.length,4);assert(s.players.every(p=>p.cash===1600&&p.pos===0));assert(s.assets.every(a=>a.owner===null));assert.equal(s.phase,'roll');assert(!get('#dialog').open);assert.equal(JSON.parse(storage.get('siga-siga-game-v1')).players.length,4);
 console.log('PASS: new game without previous save and restart from previous save in environment blocking native confirm; 2 and 4 players, €1600 each, assets reset, storage updated.');
+get('#newBtn').click();
+await changeControl('#rule-cash', 1000);
+await changeControl('#rule-salary', 300);
+await changeControl('#rule-rounds', 5);
+await changeControl('#rule-scoring', 'cash');
+get('#rule-auctions').click();
+get('#rule-extraRoll').click();
+get('#savePreset').click();
+get('#startGame').click();
+const custom = await loadAdapter({ storage });
+assert.equal(custom.engine.P().cash, 1000);
+assert.deepEqual(JSON.parse(JSON.stringify(custom.engine.state.rules)), {
+  cash: 1000, salary: 300, rounds: 5, scoring: 'cash', auctions: false, extraRoll: false,
+});
+custom.engine.move(1);
+custom.render();
+assert.equal(custom.get('#auction').textContent, 'Отказаться');
+custom.get('#auction').click();
+assert.equal(custom.engine.state.phase, 'end');
+custom.get('#newBtn').click();
+custom.get('.rule-presets button:nth-child(2)').click();
+await new Promise(setImmediate);
+assert.equal(custom.get('#rule-salary').value, '300');

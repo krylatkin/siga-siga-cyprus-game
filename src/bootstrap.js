@@ -13,7 +13,7 @@ $('#themeSelect').innerHTML = themeOptions();
 $('#themeSelect').onchange = () => {
   if (!switchTheme($('#themeSelect').value)) $('#themeSelect').value = engine.skin;
 };
-$('#rulesBtn').onclick = event => { if (!busy) showGameDialog({ kind: 'rules' }, event.currentTarget); };
+$('#rulesBtn').onclick = event => { if (!busy) showGameDialog({ kind: 'rules', rules: engine.state?.rules }, event.currentTarget); };
 $('#manageBtn').onclick = event => { if (!busy && !actingBot()) openManage(event.currentTarget); };
 // The native backdrop and the dialog padding share the same event target.
 function onBackdrop(event) {

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { PlayerToken } from './PlayerToken.tsx';
 
-import type { portfolios } from './portfolio.mts';
+import type { portfolios } from '../engine/portfolio.mts';
 
 type PlayerRow = ReturnType<typeof portfolios>[number];
 

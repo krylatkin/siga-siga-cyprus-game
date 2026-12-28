@@ -3,7 +3,7 @@ import { createActionRunner } from './session/action-runner.mts';
 import { createGameEngine } from './engine.mjs';
 import { createLocalSession } from './session/local-session.mts';
 import { mountEventLog } from './ui/mountEventLog.tsx';
-import { portfolios } from './ui/portfolio.mts';
+import { portfolios } from './engine/portfolio.mts';
 import { mountPlayersPanel } from './ui/mountPlayersPanel.tsx';
 import { mountTurnPanel } from './ui/mountTurnPanel.tsx';
 import { mountGameDialogs } from './ui/mountGameDialogs.tsx';

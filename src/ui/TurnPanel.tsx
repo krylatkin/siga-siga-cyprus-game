@@ -7,7 +7,7 @@ export type TurnAction = 'begin' | 'roll' | 'release' | 'free' | 'buy' | 'auctio
 
 type TurnPhase =
   | { kind: 'roll'; inOffice: boolean; hasReleaseCard: boolean }
-  | { kind: 'buy'; price: number; canBuy: boolean }
+  | { kind: 'buy'; auctions: boolean; price: number; canBuy: boolean }
   | { kind: 'end' }
   | { kind: 'card'; daily: boolean; title: string; description: string }
   | {
@@ -76,7 +76,7 @@ export function TurnPanel({ turn, dice, rolling, busy, formatMoney, onAction, on
     case 'buy':
       actions = <>
         {action('buy', t('buy', { price: formatMoney(phase.price) }), '', !phase.canBuy)}
-        {action('auction', t('auction'), 'secondary')}
+        {action('auction', t(phase.auctions ? 'auction' : 'skipBuy'), 'secondary')}
       </>;
       break;
     case 'end':

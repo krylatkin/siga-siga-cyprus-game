@@ -238,3 +238,19 @@ body:is([data-weather=drizzle],[data-weather=shower]) .harbour :is(.sun-disc,.st
   body[data-ambient=true]:not([data-animation=off]) .rain i{animation-name:rain-ring;animation-duration:1.9s;animation-iteration-count:infinite}
   body[data-ambient=true][data-weather=shower]:not([data-animation=off]) .rain i{animation-duration:1.08s}
 }
+
+.traffic{display:none}
+@supports(offset-path:path("M0 0L1 1")){
+  .traffic{display:block}
+  .island-car{offset-distance:24%;offset-anchor:center;transform-box:fill-box;filter:drop-shadow(0 2px 1px #18364680)}
+  .return-car{offset-distance:78%;offset-rotate:reverse}
+}
+@keyframes island-drive{
+  0%{offset-distance:0%;opacity:0}
+  5%,38%{opacity:1}
+  43%,100%{offset-distance:100%;opacity:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  body[data-ambient=true]:not([data-animation=off]) .island-car{animation:island-drive 22s linear -3s infinite}
+  body[data-ambient=true]:not([data-animation=off]) .return-car{animation-direction:reverse;animation-delay:-4s}
+}

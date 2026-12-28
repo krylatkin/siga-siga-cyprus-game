@@ -10,18 +10,22 @@ const choices = {
   diceColor: ['ivory', 'lagoon', 'coral', 'onyx'],
   animation: ['normal', 'fast', 'off'],
   speed: ['regular', 'quick', 'turbo'],
+  ambience: ['silentIsland', 'adaptive', 'surf', 'rain', 'crickets'],
   sound: ['classic', 'soft', 'wood'],
 };
-const preferences = { weather: 'clearSky', daylight: 'cycle', diceColor: 'ivory', volume: 100, follow: true, ambient: true, effects: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
+const preferences = { ambience: 'silentIsland', ambienceVolume: 35, weather: 'clearSky', daylight: 'cycle', diceColor: 'ivory', volume: 100, follow: true, cinematic: true, ambient: true, effects: true, graphics: 'classic', animation: 'normal', speed: 'regular', sound: 'classic' };
 try {
   const saved = JSON.parse(localStorage.getItem('siga-controls'));
-  if (Number.isInteger(saved?.volume) && saved.volume >= 0 && saved.volume <= 100) preferences.volume = saved.volume;
-  for (const key of ['follow', 'ambient', 'effects']) if (typeof saved?.[key] === 'boolean') preferences[key] = saved[key];
+  for (const key of ['volume', 'ambienceVolume']) {
+    if (Number.isInteger(saved?.[key]) && saved[key] >= 0 && saved[key] <= 100) preferences[key] = saved[key];
+  }
+  for (const key of ['follow', 'ambient', 'effects', 'cinematic']) if (typeof saved?.[key] === 'boolean') preferences[key] = saved[key];
   for (const [key, values] of Object.entries(choices)) {
     if (values.includes(saved?.[key])) preferences[key] = saved[key];
   }
 } catch {}
 soundEffects.volume = preferences.volume;
+soundEffects.ambienceVolume = preferences.ambienceVolume;
 document.body.dataset.ambient = String(preferences.ambient);
 document.body.dataset.diceColor = preferences.diceColor;
 document.body.dataset.weather = preferences.weather;
@@ -45,7 +49,7 @@ function dispatchWithEffects(command) {
 function presentEvents() {
   const events = pendingEvents;
   pendingEvents = null;
-  if (events && engine.state) gameEffects.show(events.before, engine.state, events.scale);
+  if (events && engine.state) gameEffects.show(events.before, engine.state, events.scale, preferences.cinematic);
 }
 
 function clearEvents() {
@@ -58,6 +62,7 @@ const { perform, onEvent } = createActionRunner({
   setBusy(value) {
     busy = value;
     if (value) {
+      gameEffects.stopCamera();
       actionFailed = false;
       session.cancelBot();
       document.body.classList.add('game-busy');
@@ -111,7 +116,7 @@ function openMenu(opener) {
     game: actor ? { round: state.round, turn: state.turn, name: actor.name, token: actor.token } : null,
     onNew: () => setup(),
     onSettings: () => openControls(),
-    onRules: () => showGameDialog({ kind: 'rules' }),
+    onRules: () => showGameDialog({ kind: 'rules', rules: engine.state?.rules }),
   }, opener);
 }
 
@@ -131,12 +136,17 @@ const session=createLocalSession({
 const gameText = (key, values) => translate('game:' + key, values);
 const eventContent = {
   cellName,
-  cardText: (deck, index, theme, field, original) => cardText(engine, deck, index, theme, field, original),
+  cardText: (deck, index, theme, field, original) => {
+    const rule = engine.cards[deck]?.[index];
+    if (engine.state?.rules && field === 'description' && rule?.[2] === 'goto' && rule[3] === 0)
+      return gameText('payday', { amount: money(engine.state.rules.salary) });
+    return cardText(engine, deck, index, theme, field, original);
+  },
 };
 const formatEvent = (text, event) => eventText(text, event, translate, money, eventContent);
 const tileName = index => cellName(index, engine.skin);
-function fresh(players, theme = engine.skin) {
-  if (!session.dispatch({ type: 'new', players, theme }).ok) return false;
+function fresh(players, theme = engine.skin, rules) {
+  if (!session.dispatch({ type: 'new', players, theme, rules }).ok) return false;
   ownerFilter.value = '';
   actionFailed = false;
   automatic = null;
@@ -217,9 +227,9 @@ function setup(opener) {
     themes: Object.keys(themes),
     initialTheme,
     onPickToken: () => sfx('click'),
-    onStart: (players, theme) => {
+    onStart: (players, theme, rules) => {
       try {
-        if (!fresh(players, theme)) return false;
+        if (!fresh(players, theme, rules)) return false;
       } catch (error) {
         console.error('New game failed:', error);
         engine.restore(previous, initialTheme);
@@ -268,11 +278,19 @@ function lotPreview(tile, index, asset, owner) {
   return lines.join('\n');
 }
 
+function updateIslandSound() {
+  const scene = preferences.ambience;
+  const adaptive = preferences.weather !== 'clearSky' ? 'rain' :
+    boardElement.dataset.time === 'nightfall' ? 'crickets' : 'surf';
+  soundEffects.ambience = scene === 'silentIsland' ? 'off' : scene === 'adaptive' ? adaptive : scene;
+}
+
 function paintDaylight() {
   const round = engine.state?.round ?? 1;
   boardElement.dataset.time = preferences.daylight === 'cycle'
     ? choices.daylight[1 + Math.floor((round - 1) / 3) % 4]
     : preferences.daylight;
+  updateIslandSound();
 }
 
 function renderBoard(state, player) {
@@ -407,10 +425,11 @@ function inspect(index, opener) {
     managed: canAct && manageAllowed() && owner === manager() ? managedProperty(index, owner) : null,
     onAction: manageAction,
     purchase: canBuy ? {
+      auctions: engine.state.rules?.auctions !== false,
       affordable: P().cash >= tile.p,
       choose(type) { closeDialog(); playCommand({ type }); },
     } : null,
-  } : { kind, amount: tile.amount };
+  } : { kind, amount: kind === 'start' ? (engine.state?.rules?.salary ?? 200) : tile.amount };
   showGameDialog({ kind: 'inspect', index, theme: engine.skin, color: color(index), cell }, opener);
 }
 
@@ -482,7 +501,7 @@ function describeTurnPhase(state, player) {
       return { kind: 'roll', inOffice: player.jail, hasReleaseCard: player.free > 0 };
     case 'buy': {
       const price = board[player.pos].p;
-      return { kind: 'buy', price, canBuy: player.cash >= price };
+      return { kind: 'buy', auctions: state.rules?.auctions !== false, price, canBuy: player.cash >= price };
     }
     case 'card': {
       const { deck, idx } = state.draw;
@@ -519,7 +538,7 @@ function describeTurnPhase(state, player) {
       };
     }
     case 'won':
-      return { kind: 'won', winner: state.players[living()[0]].name };
+      return { kind: 'won', winner: state.players[state.winner ?? living()[0]].name };
     case 'end':
       return { kind: 'end' };
     default:
@@ -591,7 +610,10 @@ renderBoard(state, player);
 window.SigaMobile?.onRender(player?.pos ?? null);
 turnView = player ? {
   player: { name: player.name, token: player.token, bot: player.bot, cash: player.cash, location: tileName(player.pos) },
-  message: actionFailed ? gameText('actionError') : formatEvent(state.message, state.messageEvent),
+  message: actionFailed ? gameText('actionError') :
+    state.phase === 'buy' && state.rules?.auctions === false
+      ? gameText('directBuy', { amount: money(board[player.pos].p) })
+      : formatEvent(state.message, state.messageEvent),
   phase: describeTurnPhase(state, player),
   bot: automatedCommand() ? { name: state.players[actingIndex()].name, manual: session.isTest() } : null,
 } : null;
@@ -603,7 +625,7 @@ if (!state) {
   $('#manageBtn').disabled = true;
   return;
 }
-$('#round').textContent = gameText('round', { round: state.round, turn: state.turn });
+$('#round').textContent = gameText('round', { round: state.round, turn: state.turn }) + (state.rules?.rounds ? ' · ' + translate('rules:limit', { rounds: state.rules.rounds }) : '');
 let m=manager();$('#owned').innerHTML=own(m).length?'<div class="ownedlist">'+own(m).map(j=>'<button class="chip" data-inspect="'+j+'" style="--c:'+color(j)+'">'+esc(tileName(j))+(engine.state.assets[j].mortgage?' 🔒':engine.state.assets[j].level?' · '+engine.state.assets[j].level:'')+'</button>').join('')+'</div>':'<p class="muted">' + esc(gameText('ownedEmpty')) + '</p>';document.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>inspect(+b.dataset.inspect,b));$('#manageBtn').disabled=!manageAllowed()||actingBot()||busy;}
 function paintSound() {
   const button = $('#soundBtn');
@@ -612,6 +634,9 @@ function paintSound() {
 }
 
 function initSound() {
+  const visibility = () => { soundEffects.islandVisible = document.visibilityState !== 'hidden'; };
+  document.addEventListener('visibilitychange', visibility);
+  visibility();
   paintSound();
   document.addEventListener('pointerdown', soundEffects.unlock, { passive: true });
   document.addEventListener('keydown', soundEffects.unlock);
@@ -678,7 +703,7 @@ function openControls(opener) {
     mode: automatic?.mode ?? 'manual',
     onPreview() { soundEffects.unlock(); sfx('dice'); },
     onPreference(key, value) {
-      if (key === 'volume') soundEffects.volume = value;
+      if (key === 'volume' || key === 'ambienceVolume') soundEffects[key] = value;
       if ((key === 'effects' && !value) || (key === 'animation' && value === 'off')) clearEvents();
       if (key === 'diceColor' || key === 'weather') document.body.dataset[key] = value;
       if (key === 'ambient') document.body.dataset.ambient = String(value);
@@ -686,6 +711,7 @@ function openControls(opener) {
       if (key === 'animation') document.body.dataset.animation = value;
       if (value !== 'mute') preferences[key] = value;
       if (key === 'daylight') paintDaylight();
+      if (key === 'weather' || key === 'ambience') updateIslandSound();
       if (key === 'sound') {
         soundEffects.profile = preferences.sound;
         soundEffects.enabled = value !== 'mute';

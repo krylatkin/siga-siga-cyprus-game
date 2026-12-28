@@ -1,3 +1,4 @@
+import { portfolios } from './engine/portfolio.mts';
 import { minimumBid } from './engine/commands.mts';
 /* Game engine: no DOM, storage, timers, audio or rendering. Each instance has its own state, board and random source. */
 import { classicContent, tradeErrors } from './engine/content.mts';
@@ -126,6 +127,9 @@ export function createGameEngine({
   function cardData(deck, idx) {
     let base = cards[deck][idx],
       override = themes[skin][deck]?.[idx];
+    if (base[2] === 'goto' && base[3] === 0 && S?.rules) {
+      return [override?.[0] ?? base[0], base[1].replace('€200', money(S.rules.salary)), ...base.slice(2)];
+    }
     if (skin === 'classic') return base;
     let c = [...base];
     if (override) {
@@ -153,11 +157,11 @@ export function createGameEngine({
     }
     return true;
   }
-  function fresh(names) {
+  function fresh(names, rules) {
     S = createInitialState(names, skin, board, {
       chance: shuffle(cards.chance.map((_, i) => i)),
       daily: shuffle(cards.daily.map((_, i) => i)),
-    }, money);
+    }, money, rules);
     return S;
   }
   const P = () => S.players[S.cur],
@@ -244,7 +248,20 @@ export function createGameEngine({
     let n = S.cur;
     do {
       n = (n + 1) % S.players.length;
-      if (n === 0) S.round++;
+      if (n === 0) {
+        if (S.rules?.rounds && S.round >= S.rules.rounds) {
+          const rows = portfolios(S, { board, groups, groupIds, redeem });
+          const score = S.rules.scoring;
+          const winner = living().sort((a, b) => rows[b][score] - rows[a][score] ||
+            rows[b].cash - rows[a].cash || a - b)[0];
+          S.winner = winner;
+          S.phase = 'won';
+          promptTurn('won', actor(winner));
+          emit({ type: 'sound', kind: 'win' });
+          return;
+        }
+        S.round++;
+      }
     } while (S.players[n].dead);
     S.cur = n;
     S.turn++;
@@ -334,7 +351,8 @@ export function createGameEngine({
       total = old + distance;
     if (distance > 0 && total >= 40) {
       const { why, details } = paymentReason('start');
-      cash(S.cur, 200, why, details);
+      const salary = S.rules?.salary ?? 200;
+      if (salary) cash(S.cur, salary, why, details);
     }
     p.pos = ((total % 40) + 40) % 40;
     emit({ type: 'motion', player: S.cur, from: old, to: p.pos, distance });
@@ -468,7 +486,7 @@ export function createGameEngine({
       return;
     }
     S.double = d ? S.double + 1 : 0;
-    S.bonus = d;
+    S.bonus = d && S.rules?.extraRoll !== false;
     if (S.double === 3) {
       sendJail();
       return;
@@ -485,6 +503,7 @@ export function createGameEngine({
     finishMove();
   }
   function startAuction() {
+    if (S.rules?.auctions === false) return finishMove();
     let j = P().pos;
     S.auction = { j, active: living(), bid: 0, leader: null, turn: S.cur };
     S.phase = 'auction';
@@ -891,6 +910,7 @@ export function createGameEngine({
       if (!S.decks[deck].includes(idx)) S.decks[deck].push(idx);
     }
     S.cur = i;
+    delete S.winner;
     S.phase = 'roll';
     S.queue = [];
     S.after = null;
