@@ -5,6 +5,14 @@ import { loadAdapter } from './helpers/browser.cjs';
 const key = 'siga-siga-game-v1';
 const storage = new Map();
 const { get, changeControl } = await loadAdapter({ storage, menu: true });
+function backdrop(dialog, from = 10, to = 10) {
+  const { PointerEvent } = dialog.ownerDocument.defaultView;
+  dialog.getBoundingClientRect = () => ({ left: 50, top: 50, right: 250, bottom: 250 });
+  for (const [type, x] of [['pointerdown', from], ['click', to]]) {
+    dialog.dispatchEvent(new PointerEvent(type, { isPrimary: true, clientX: x, clientY: 100 }));
+  }
+}
+backdrop(get('#dialog'));
 assert.ok(get('#menuNew'));
 assert.equal(get('#resumeGame'), null);
 get('#menuSettings').click();
@@ -25,7 +33,11 @@ assert.equal(JSON.parse(storage.get("siga-controls")).daylight, "sunset");
 assert.equal(get("#board").dataset.time, "sunset");
 assert.equal(get("body").dataset.diceColor, "lagoon");
 get('#menuRules').click();
-get('#closeDialog').click();
+backdrop(get('#dialog'), 100, 100);
+backdrop(get('#dialog'), 100, 10);
+assert.ok(get('#closeDialog'));
+backdrop(get('#dialog'));
+assert.ok(get('#menuNew'));
 get('#menuNew').click();
 get('#startGame').click();
 assert.equal(get('#dialog').open, false);
@@ -46,6 +58,7 @@ game.get('#menuNew').click();
 game.get('#closeDialog').click();
 assert.equal(game.timers.size, 0);
 assert.equal(storage.get(key), JSON.stringify(auction));
-game.get('#resumeGame').click();
+backdrop(game.get('#dialog'));
+assert.equal(game.get('#dialog').open, false);
 assert.equal(game.timers.size, 1);
 console.log('PASS: main menu, settings, back navigation, saved game and bot pause.');
