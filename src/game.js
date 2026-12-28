@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s), money=formatMoney, esc=s=>String(s).replac
 const soundEffects = createSoundEffects();
 const sfx = soundEffects.play;
 const choices = {
-  graphics: ['classic', '2d'],
+  graphics: ['classic', '2d', '2.5d'],
   daylight: ['cycle', 'morning', 'daytime', 'sunset', 'nightfall'],
   diceColor: ['ivory', 'lagoon', 'coral', 'onyx'],
   animation: ['normal', 'fast', 'off'],
@@ -251,7 +251,7 @@ function highlightOwner() {
 ownerFilter.onchange = highlightOwner;
 
 function lotPreview(tile, index, asset, owner) {
-  if (!tile.p || preferences.graphics !== '2d') return '';
+  if (!tile.p || preferences.graphics === 'classic') return '';
   const label = key => translate('dialogs:inspect.' + key);
   const lines = [
     label('price') + ' · ' + money(tile.p),
@@ -316,15 +316,18 @@ function renderBoard(state, player) {
     }),
   };
   try {
+    if (preferences.graphics === '2.5d' && window.CSS && !CSS.supports('transform', 'perspective(1px) rotateX(1deg)')) {
+      throw new Error('CSS perspective unavailable');
+    }
     paintBoard(snapshot, preferences.graphics);
   } catch (error) {
-    if (preferences.graphics !== '2d') throw error;
+    if (preferences.graphics === 'classic') throw error;
     console.error(error);
     preferences.graphics = 'classic';
     paintBoard(snapshot, 'classic');
     alert(controlsText('graphicsError'));
   }
-  ownerFilter.hidden = preferences.graphics !== '2d' || !state;
+  ownerFilter.hidden = preferences.graphics === 'classic' || !state;
   const selected = ownerFilter.value;
   ownerFilter.replaceChildren(new Option(gameText('allOwners'), ''));
   if (!ownerFilter.hidden) {
@@ -552,7 +555,7 @@ function onBid(amount) {
 function playCommand(command, isRoll = false) {
   return perform(() => {
     const result = dispatchWithEffects(command);
-    if (result.ok && isRoll && preferences.graphics === '2d' && preferences.effects &&
+    if (result.ok && isRoll && preferences.graphics !== 'classic' && preferences.effects &&
         currentAnimation && !currentAnimation.skipped() && engine.state.dice[0] === engine.state.dice[1]) {
       $('#dice').animate?.([
         { filter: 'none' },

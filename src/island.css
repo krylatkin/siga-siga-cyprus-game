@@ -8,8 +8,8 @@
   .graphics button{padding:7px 12px}
 }
 
-.board[data-graphics="2d"]{container-type:inline-size;background:#124e59;border-radius:1.55%;box-shadow:0 0 0 3px #124e59,0 8px 18px #183e502e}
-.board[data-graphics="2d"]>img{visibility:hidden}
+.board:is([data-graphics="2d"],[data-graphics="2.5d"]){container-type:inline-size;background:#124e59;border-radius:1.55%;box-shadow:0 0 0 3px #124e59,0 8px 18px #183e502e}
+.board:is([data-graphics="2d"],[data-graphics="2.5d"])>img{visibility:hidden}
 .harbour{position:absolute;inset:15.65%;overflow:hidden;border-radius:1cqi;pointer-events:none;color:#104856;text-align:center;box-shadow:0 0 0 .28cqi #f0bf74}
 .harbour svg{display:block;width:100%;height:100%}
 .harbour strong,.harbour small{position:absolute;left:2%;width:96%;line-height:1.1}
@@ -58,12 +58,12 @@
 .lot.end:has(.markers .token) .lot-label b:not(.district){visibility:hidden}
 .lot.end:has(.markers .token) .markers{right:50%;transform:translateX(50%);width:100%}
 /* The 2D sheet uses the same three columns and two rows as Classic. */
-body[data-graphics="2d"] .token[data-token]{
+body:is([data-graphics="2d"],[data-graphics="2.5d"]) .token[data-token]{
   background-image:url('./renderers/island/tokens.svg');
   background-color:#fffaf0;
   box-shadow:inset 0 -2px 2px #092f4033,0 2px 0 #173c48,0 4px 6px #17354355;
 }
-.board[data-graphics="2d"] .lot .markers[data-count]{
+.board:is([data-graphics="2d"],[data-graphics="2.5d"]) .lot .markers[data-count]{
   --piece:3.85cqi;
   --cols:1;
   display:grid;grid-template-columns:repeat(var(--cols),var(--piece));gap:.15cqi;
@@ -73,16 +73,16 @@ body[data-graphics="2d"] .token[data-token]{
 .board .lot.side .markers[data-count]{width:5.85cqi;height:5.25cqi;left:.28cqi}
 .board .lot.corner .markers[data-count]{left:0;right:0;height:6.7cqi}
 .board .lot.corner:has(.token) .lot-label b{visibility:hidden}
-.board[data-graphics="2d"] .lot .markers[data-count="2"]{--cols:2;--piece:2.72cqi}
-.board[data-graphics="2d"] .lot .markers:is([data-count="3"],[data-count="4"]){--cols:2;--piece:2.46cqi}
-.board[data-graphics="2d"] .lot .markers:is([data-count="5"],[data-count="6"]){--cols:3;--piece:2.21cqi}
-.board[data-graphics="2d"] .side .markers:is([data-count="5"],[data-count="6"]){--piece:1.84cqi}
-.board[data-graphics="2d"] .corner .markers[data-count]{--piece:3.15cqi}
-.board[data-graphics="2d"] .markers .token.tiny{
+.board:is([data-graphics="2d"],[data-graphics="2.5d"]) .lot .markers[data-count="2"]{--cols:2;--piece:2.72cqi}
+.board:is([data-graphics="2d"],[data-graphics="2.5d"]) .lot .markers:is([data-count="3"],[data-count="4"]){--cols:2;--piece:2.46cqi}
+.board:is([data-graphics="2d"],[data-graphics="2.5d"]) .lot .markers:is([data-count="5"],[data-count="6"]){--cols:3;--piece:2.21cqi}
+.board:is([data-graphics="2d"],[data-graphics="2.5d"]) .side .markers:is([data-count="5"],[data-count="6"]){--piece:1.84cqi}
+.board:is([data-graphics="2d"],[data-graphics="2.5d"]) .corner .markers[data-count]{--piece:3.15cqi}
+.board:is([data-graphics="2d"],[data-graphics="2.5d"]) .markers .token.tiny{
   width:var(--piece);height:var(--piece);border-width:.17cqi;
   box-shadow:0 .14cqi #183f4b,0 .26cqi .3cqi #17354377;
 }
-.board[data-graphics="2d"] .markers .token.acting-token{
+.board:is([data-graphics="2d"],[data-graphics="2.5d"]) .markers .token.acting-token{
   outline:.18cqi solid #ffdf71;z-index:1;position:relative;
   box-shadow:0 0 0 .28cqi #955018,0 .34cqi .54cqi #46230999;
 }
@@ -95,8 +95,8 @@ body[data-graphics="2d"] .token[data-token]{
 .board .lot .owner{right:.26cqi;left:.26cqi;bottom:.22cqi;padding:.23cqi;font-size:1.13cqi;line-height:1.12;text-shadow:0 1px 2px #142b30;border-radius:.4cqi}
 .lot:has(.owner) .lot-label{transform:translateY(-.72cqi)}
 .side.lot:has(.owner) .lot-label b{font-size:2.35cqi}
-.board[data-graphics="2d"] .moving-token .token.big{width:5cqi;height:5cqi;border-width:.23cqi}
-.board[data-graphics="2d"] .moving-token::before{content:"";position:absolute;inset:81% 6% -3%;border-radius:50%;background:#10283970;filter:blur(.2cqi)}
+.board:is([data-graphics="2d"],[data-graphics="2.5d"]) .moving-token .token.big{width:5cqi;height:5cqi;border-width:.23cqi}
+.board:is([data-graphics="2d"],[data-graphics="2.5d"]) .moving-token::before{content:"";position:absolute;inset:81% 6% -3%;border-radius:50%;background:#10283970;filter:blur(.2cqi)}
 
 @keyframes land{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:scale(1.7)}}
 @keyframes sailing{50%{transform:translate(6px,-5px) rotate(3deg)}}
@@ -122,13 +122,13 @@ body[data-animation=off] .tile.active,.board .tile.lot.active{animation:none}
 body[data-dice-color=lagoon]{--die:#097874;--pip:#fff7d9}
 body[data-dice-color=coral]{--die:#c34432;--pip:#fffbef}
 body[data-dice-color=onyx]{--die:#223345;--pip:#ffdc81}
-body[data-graphics="2d"] #dice{--edge:44px;gap:19px}
-@media(max-width:950px){body[data-graphics="2d"] #dice{--edge:29px;gap:13px}}
-body[data-graphics="2d"] #dice span:not([data-face="0"]){
+body:is([data-graphics="2d"],[data-graphics="2.5d"]) #dice{--edge:44px;gap:19px}
+@media(max-width:950px){body:is([data-graphics="2d"],[data-graphics="2.5d"]) #dice{--edge:29px;gap:13px}}
+body:is([data-graphics="2d"],[data-graphics="2.5d"]) #dice span:not([data-face="0"]){
   width:var(--edge);height:var(--edge);position:relative;font-size:0;background:none;
   border:none;box-shadow:0 10px 8px -6px #19353570;perspective:340px;animation:none;
 }
-body[data-graphics="2d"] .die-cube{
+body:is([data-graphics="2d"],[data-graphics="2.5d"]) .die-cube{
   display:block;position:absolute;inset:0;transform-style:preserve-3d;
   transform:rotateX(-14deg) rotateY(-16deg) rotateX(var(--x,0deg)) rotateY(var(--y,0deg));
 }
@@ -157,8 +157,8 @@ body[data-graphics="2d"] .die-cube{
   100%{transform:translateY(0) rotateX(346deg) rotateY(344deg)}
 }
 @media(prefers-reduced-motion:no-preference){
-  body[data-graphics="2d"]:not([data-animation=off]) .rolling .die-cube{animation:tumble var(--roll-duration,375ms) linear infinite}
-  body[data-graphics="2d"]:not([data-animation=off]) .rolling span+span .die-cube{animation-direction:reverse}
+  body:is([data-graphics="2d"],[data-graphics="2.5d"]):not([data-animation=off]) .rolling .die-cube{animation:tumble var(--roll-duration,375ms) linear infinite}
+  body:is([data-graphics="2d"],[data-graphics="2.5d"]):not([data-animation=off]) .rolling span+span .die-cube{animation-direction:reverse}
 }
 
 .harbour :is(.stars,.lights,.twilight){opacity:0}

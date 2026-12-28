@@ -11,7 +11,7 @@ export function mountPreview(board: HTMLElement) {
     board.querySelectorAll('.group-highlight').forEach(tile => tile.classList.remove('group-highlight'));
   }
   function show(tile: HTMLElement) {
-    if (active === tile || !tile.dataset.preview || board.parentElement?.dataset.dragging) return;
+    if (active === tile || !tile.dataset.preview || board.closest<HTMLElement>('.boardscroll')?.dataset.dragging) return;
     hide();
     active = tile;
     if (tile.dataset.group) {
