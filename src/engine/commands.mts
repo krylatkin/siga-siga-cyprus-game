@@ -1,8 +1,9 @@
+import { validRules, type MatchRules } from './rules.mts';
 import type { GameState, Participant } from './state.mts';
 export type Management = 'build' | 'sell' | 'liquidate' | 'mortgage' | 'redeem';
 export type Trade = { partner: number; offer: number; receive: number; giveCash: number; takeCash: number };
 export type Command =
-  | { type: 'new'; players: readonly Participant[]; theme: string }
+  | { type: 'new'; players: readonly Participant[]; theme: string; rules?: MatchRules }
   | { type: 'theme'; theme: string }
   | { type: 'roll' | 'buy' | 'auction' | 'pass' | 'next' | 'card' | 'bankrupt' | 'release' | 'free' | 'bot' }
   | { type: 'delegate'; player: number }
@@ -20,7 +21,7 @@ export type CommandResult =
 
 type Engine = {
   state: GameState | null;
-  fresh(players: readonly Participant[]): void;
+  fresh(players: readonly Participant[], rules?: MatchRules): void;
   applyTheme(theme: string): void;
   switchTheme(theme: string): boolean;
   actingBot(): boolean;
@@ -53,8 +54,9 @@ export function executeCommand(game: Engine, command: Command, sandbox = false):
   const state = game.state;
   if (command.type === 'new') {
     if (command.players.length < 2 || command.players.length > 6) return invalid;
+    if (command.rules !== undefined && !validRules(command.rules)) return invalid;
     game.applyTheme(command.theme);
-    game.fresh(command.players);
+    game.fresh(command.players, command.rules);
     return done;
   }
   if (command.type === 'theme') return game.switchTheme(command.theme) ? done : invalid;

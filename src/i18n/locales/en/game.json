@@ -1,4 +1,7 @@
 {
+  "skipBuy": "Skip purchase",
+  "directBuy": "Buy for {{amount}}?",
+  "payday": "Go to Start and collect {{amount}}.",
   "netWorth": "Net worth",
   "valuation": "Cash plus list prices of properties and buildings, less mortgage redemption costs and debts. Equal totals share a rank.",
   "rank": "Rank {{rank}}",

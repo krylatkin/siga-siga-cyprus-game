@@ -1,4 +1,4 @@
-import type { GameState } from '../engine/state.mts';
+import type { GameState } from './state.mts';
 
 type Market = {
   board: readonly { p?: number; g?: number }[];
@@ -7,7 +7,7 @@ type Market = {
   redeem(cell: number): number;
 };
 
-// A display-only estimate at list prices, independent of the bot's valuation.
+// Shared valuation for the roster and limited-round matches.
 export function portfolios(state: GameState, market: Market) {
   const groups = market.groups.map(([, color], index) => ({ color, ids: market.groupIds(index) }));
   const rows = state.players.map((player, index) => {

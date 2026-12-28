@@ -105,3 +105,13 @@ body[data-ambient=false] .harbour :is(.sailing,.sea-glints){animation:none}
   .boardbar .theme-control label{display:none}
   .boardbar .theme-control select{width:100%;max-width:100%}
 }
+.match-options{padding:10px 12px;border:1px solid #d5dacb;background:#f1f4e9;border-radius:12px;margin:12px 0}
+.match-options summary{font-weight:750;color:#145d58;cursor:pointer}
+.rule-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.rule-fields select{width:100%;margin:4px 0;font-size:15px}
+.rule-fields .rule-check,.rule-presets{display:flex;align-items:center;gap:7px}
+.rule-check input{width:19px;height:19px;margin:0;flex-shrink:0}
+.rule-presets{flex-wrap:wrap;margin:12px 0 6px}
+.rule-presets button{font-size:13px;padding:8px}
+.rule-presets [aria-pressed=true]{outline:2px solid teal}
+@media(max-width:440px){.rule-fields{grid-template-columns:1fr}}

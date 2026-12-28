@@ -28,3 +28,34 @@ seeded.roll();
 assert.deepEqual(seeded.state.dice, [1, 3]);
 assert.equal(calls, 32);
 console.log('PASS: independent headless engines, deterministic dice, events, scenarios, trade and old save restore.');
+
+{
+  const match = create();
+  const rules = { cash: 1000, salary: 300, rounds: 5, scoring: 'capital', auctions: false, extraRoll: false };
+  match.fresh(['A', 'B'], rules);
+  assert.equal(match.P().cash, 1000);
+  match.P().pos = 38;
+  match.roll([1, 1]);
+  assert.equal(match.P().cash, 1300);
+  assert.equal(match.state.phase, 'end');
+  match.advance();
+  match.move(1);
+  match.startAuction();
+  assert.equal(match.state.phase, 'end');
+  match.state.round = 5;
+  match.state.players[0].cash = 1050;
+  match.state.assets[1].owner = 1;
+  const saved = structuredClone(match.state);
+  match.advance();
+  assert.equal(match.state.phase, 'won');
+  assert.equal(match.state.winner, 1);
+  assert.ok(match.restore(structuredClone(match.state)));
+  saved.rules.scoring = 'cash';
+  assert.ok(match.restore(saved));
+  match.advance();
+  assert.equal(match.state.winner, 0);
+  assert.equal(match.restore({ ...saved, rules: { ...rules, salary: -1 } }), false);
+  match.fresh(['A', 'B']);
+  assert.equal(match.P().cash, 1600);
+  assert.equal(match.state.rules, undefined);
+}

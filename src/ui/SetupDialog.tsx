@@ -1,3 +1,5 @@
+import { classicRules, type MatchRules } from '../engine/rules.mts';
+import { MatchSettings } from './MatchSettings.tsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMoney } from '../i18n/format.mts';
@@ -14,7 +16,7 @@ export type SetupDialogProps = Readonly<{
   themes: readonly string[];
   initialTheme: string;
   onPickToken: () => void;
-  onStart: (players: readonly SetupPlayer[], theme: string) => boolean;
+  onStart: (players: readonly SetupPlayer[], theme: string, rules: MatchRules) => boolean;
 }>;
 
 const playerCounts = [2, 3, 4, 5, 6];
@@ -29,6 +31,7 @@ export function SetupDialog({ restarting, themes, initialTheme, onPickToken, onS
   })));
   const [count, setCount] = useState(2);
   const [mode, setMode] = useState<SetupMode>('cpu');
+  const [rules, setRules] = useState(classicRules);
   const [theme, setTheme] = useState(initialTheme);
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(false);
@@ -77,7 +80,7 @@ export function SetupDialog({ restarting, themes, initialTheme, onPickToken, onS
     }
     setError('');
     setStarting(true);
-    if (!onStart(roster, theme)) {
+    if (!onStart(roster, theme, rules)) {
       setStarting(false);
       setError('setup.startFailed');
     }
@@ -107,6 +110,7 @@ export function SetupDialog({ restarting, themes, initialTheme, onPickToken, onS
     <select id="setupTheme" value={theme} onChange={event => setTheme(event.currentTarget.value)}>
       {themes.map(key => <option key={key} value={key}>{themeText(key, 'label')}</option>)}
     </select>
+    <MatchSettings rules={rules} change={setRules} />
     <div id="names">
       {players.slice(0, count).map((player, index) => <div key={index} className="setup-player">
         <div className="setuprow">
@@ -142,7 +146,7 @@ export function SetupDialog({ restarting, themes, initialTheme, onPickToken, onS
     <div id="setupError" role="alert" aria-live="polite">{error && t(error)}</div>
     {restarting && <p className="notice restart-note">{t('setup.restartWarning')}</p>}
     <button type="button" id="startGame" className="wide" disabled={starting} onClick={start}>
-      {starting ? t('setup.starting') : t('setup.start', { amount: formatMoney(1600) })}
+      {starting ? t('setup.starting') : t('setup.start', { amount: formatMoney(rules.cash) })}
     </button>
   </>;
 }

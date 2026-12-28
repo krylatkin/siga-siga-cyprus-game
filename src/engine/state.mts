@@ -1,3 +1,4 @@
+import { validRules, classicRules, type MatchRules } from './rules.mts';
 import { describeEvent, fallbackText, type GameEvent, type LogEntry } from './events.mts';
 
 export type Participant = string | { name: string; token: number; bot: boolean };
@@ -22,6 +23,8 @@ type Auction = { j: number; active: number[]; bid: number; leader: number | null
 export type GameState = {
   version: 1;
   skin?: string;
+  rules?: MatchRules;
+  winner?: number;
   players: Player[];
   assets: Asset[];
   cur: number;
@@ -48,12 +51,16 @@ export function createInitialState(
   board: readonly unknown[],
   decks: GameState['decks'],
   money: (amount: number) => string,
+  rules: MatchRules = classicRules,
 ): GameState {
-  const cash = 1600;
+  if (!validRules(rules)) throw new RangeError('Invalid match rules');
+  const { cash } = rules;
+  const custom = (Object.keys(classicRules) as (keyof MatchRules)[]).some(key => rules[key] !== classicRules[key]);
   const welcome = describeEvent(skin, 'welcome', { amount: cash });
   const start = describeEvent(skin, 'start');
   return {
     version: 1,
+    ...(custom ? { rules: { ...rules } } : {}),
     skin,
     players: names.map((entry, token) => ({
       name: typeof entry === 'string' ? entry : entry.name,
@@ -120,6 +127,9 @@ export function canResume(
     )
   )
     return false;
+  if (state.rules !== undefined && !validRules(state.rules)) return false;
+  if (state.winner !== undefined && (state.phase !== 'won' || !participant(state.winner) || players[state.winner].dead)) return false;
+  if (state.phase === 'won' && players.filter(p => !p.dead).length > 1 && state.winner === undefined) return false;
   switch (state.phase) {
     case 'auction':
       return (

@@ -111,7 +111,7 @@ function openMenu(opener) {
     game: actor ? { round: state.round, turn: state.turn, name: actor.name, token: actor.token } : null,
     onNew: () => setup(),
     onSettings: () => openControls(),
-    onRules: () => showGameDialog({ kind: 'rules' }),
+    onRules: () => showGameDialog({ kind: 'rules', rules: engine.state?.rules }),
   }, opener);
 }
 
@@ -131,12 +131,17 @@ const session=createLocalSession({
 const gameText = (key, values) => translate('game:' + key, values);
 const eventContent = {
   cellName,
-  cardText: (deck, index, theme, field, original) => cardText(engine, deck, index, theme, field, original),
+  cardText: (deck, index, theme, field, original) => {
+    const rule = engine.cards[deck]?.[index];
+    if (engine.state?.rules && field === 'description' && rule?.[2] === 'goto' && rule[3] === 0)
+      return gameText('payday', { amount: money(engine.state.rules.salary) });
+    return cardText(engine, deck, index, theme, field, original);
+  },
 };
 const formatEvent = (text, event) => eventText(text, event, translate, money, eventContent);
 const tileName = index => cellName(index, engine.skin);
-function fresh(players, theme = engine.skin) {
-  if (!session.dispatch({ type: 'new', players, theme }).ok) return false;
+function fresh(players, theme = engine.skin, rules) {
+  if (!session.dispatch({ type: 'new', players, theme, rules }).ok) return false;
   ownerFilter.value = '';
   actionFailed = false;
   automatic = null;
@@ -217,9 +222,9 @@ function setup(opener) {
     themes: Object.keys(themes),
     initialTheme,
     onPickToken: () => sfx('click'),
-    onStart: (players, theme) => {
+    onStart: (players, theme, rules) => {
       try {
-        if (!fresh(players, theme)) return false;
+        if (!fresh(players, theme, rules)) return false;
       } catch (error) {
         console.error('New game failed:', error);
         engine.restore(previous, initialTheme);
@@ -407,10 +412,11 @@ function inspect(index, opener) {
     managed: canAct && manageAllowed() && owner === manager() ? managedProperty(index, owner) : null,
     onAction: manageAction,
     purchase: canBuy ? {
+      auctions: engine.state.rules?.auctions !== false,
       affordable: P().cash >= tile.p,
       choose(type) { closeDialog(); playCommand({ type }); },
     } : null,
-  } : { kind, amount: tile.amount };
+  } : { kind, amount: kind === 'start' ? (engine.state?.rules?.salary ?? 200) : tile.amount };
   showGameDialog({ kind: 'inspect', index, theme: engine.skin, color: color(index), cell }, opener);
 }
 
@@ -482,7 +488,7 @@ function describeTurnPhase(state, player) {
       return { kind: 'roll', inOffice: player.jail, hasReleaseCard: player.free > 0 };
     case 'buy': {
       const price = board[player.pos].p;
-      return { kind: 'buy', price, canBuy: player.cash >= price };
+      return { kind: 'buy', auctions: state.rules?.auctions !== false, price, canBuy: player.cash >= price };
     }
     case 'card': {
       const { deck, idx } = state.draw;
@@ -519,7 +525,7 @@ function describeTurnPhase(state, player) {
       };
     }
     case 'won':
-      return { kind: 'won', winner: state.players[living()[0]].name };
+      return { kind: 'won', winner: state.players[state.winner ?? living()[0]].name };
     case 'end':
       return { kind: 'end' };
     default:
@@ -591,7 +597,10 @@ renderBoard(state, player);
 window.SigaMobile?.onRender(player?.pos ?? null);
 turnView = player ? {
   player: { name: player.name, token: player.token, bot: player.bot, cash: player.cash, location: tileName(player.pos) },
-  message: actionFailed ? gameText('actionError') : formatEvent(state.message, state.messageEvent),
+  message: actionFailed ? gameText('actionError') :
+    state.phase === 'buy' && state.rules?.auctions === false
+      ? gameText('directBuy', { amount: money(board[player.pos].p) })
+      : formatEvent(state.message, state.messageEvent),
   phase: describeTurnPhase(state, player),
   bot: automatedCommand() ? { name: state.players[actingIndex()].name, manual: session.isTest() } : null,
 } : null;
@@ -603,7 +612,7 @@ if (!state) {
   $('#manageBtn').disabled = true;
   return;
 }
-$('#round').textContent = gameText('round', { round: state.round, turn: state.turn });
+$('#round').textContent = gameText('round', { round: state.round, turn: state.turn }) + (state.rules?.rounds ? ' · ' + translate('rules:limit', { rounds: state.rules.rounds }) : '');
 let m=manager();$('#owned').innerHTML=own(m).length?'<div class="ownedlist">'+own(m).map(j=>'<button class="chip" data-inspect="'+j+'" style="--c:'+color(j)+'">'+esc(tileName(j))+(engine.state.assets[j].mortgage?' 🔒':engine.state.assets[j].level?' · '+engine.state.assets[j].level:'')+'</button>').join('')+'</div>':'<p class="muted">' + esc(gameText('ownedEmpty')) + '</p>';document.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>inspect(+b.dataset.inspect,b));$('#manageBtn').disabled=!manageAllowed()||actingBot()||busy;}
 function paintSound() {
   const button = $('#soundBtn');

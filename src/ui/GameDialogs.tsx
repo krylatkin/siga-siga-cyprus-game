@@ -1,3 +1,4 @@
+import { classicRules, type MatchRules } from '../engine/rules.mts';
 import { useTranslation } from 'react-i18next';
 import { formatMoney as money } from '../i18n/format.mts';
 import { MainMenu, type MenuProps } from './MainMenu.tsx';
@@ -14,7 +15,7 @@ export type GameDialog = Readonly<
   | ({ kind: 'menu' } & MenuProps)
   | ({ kind: 'setup' } & SetupDialogProps)
   | ({ kind: 'settings' } & ControlsProps)
-  | { kind: 'rules' }
+  | { kind: 'rules'; rules?: MatchRules }
   | ({ kind: 'inspect' } & InspectDialogProps)
   | ({ kind: 'manage' } & ManageDialogProps)
   | ({ kind: 'trade' } & TradeDialogProps)
@@ -27,21 +28,24 @@ type GameDialogsProps = Readonly<{
   formatMoney: (amount: number) => string;
 }>;
 
-function RulesDialog({ onClose }: Readonly<{ onClose: () => void }>) {
+function RulesDialog({ rules = classicRules, onClose }: Readonly<{ rules?: MatchRules; onClose: () => void }>) {
   const { t } = useTranslation('rules');
   return <>
     <DialogHeader title={t('title')} onClose={onClose} />
     <p>{t('intro')}</p>
+    <p className="notice">{t('cash')} · {money(rules.cash)}<br />
+      {rules.rounds ? t('limit', { rounds: rules.rounds }) : t('unlimited')}</p>
     <h3>{t('turn')}</h3>
-    <p>{t('turnBody', { amount: money(200) })}</p>
+    <p>{t(rules.extraRoll ? 'turnBody' : 'singleRoll', { amount: money(rules.salary) })}</p>
     <h3>{t('property')}</h3>
-    <p>{t('propertyBody')}</p>
+    <p>{t(rules.auctions ? 'propertyBody' : 'noAuction')}</p>
     <h3>{t('build')}</h3>
     <p>{t('buildBody')}</p>
     <h3>{t('migration')}</h3>
     <p>{t('migrationBody', { amount: money(50) })}</p>
     <h3>{t('victory')}</h3>
     <p>{t('victoryBody')}</p>
+    {!!rules.rounds && <p>{t('limit', { rounds: rules.rounds })} · {t(rules.scoring === 'capital' ? 'capital' : 'balance')}. {t('tie')}</p>}
     <p className="subtle">{t('setup')}</p>
     <LanguagePreference />
   </>;
@@ -53,7 +57,7 @@ export function GameDialogs({ view, onClose, formatMoney }: GameDialogsProps) {
     case 'menu': return <MainMenu {...view} onClose={onClose} />;
     case 'setup': return <SetupDialog {...view} onClose={onClose} />;
     case 'settings': return <ControlsDialog {...view} onClose={onClose} />;
-    case 'rules': return <RulesDialog onClose={onClose} />;
+    case 'rules': return <RulesDialog rules={view.rules} onClose={onClose} />;
     case 'inspect': return <InspectDialog {...view} onClose={onClose} formatMoney={formatMoney} />;
     case 'manage': return <ManageDialog {...view} onClose={onClose} formatMoney={formatMoney} />;
     case 'trade': return <TradeDialog {...view} onClose={onClose} formatMoney={formatMoney} />;
