@@ -5,12 +5,13 @@ import { DialogHeader } from './DialogHeader.tsx';
 
 type CloseAndMoney = Readonly<{ onClose: () => void; formatMoney: (amount: number) => string }>;
 
-type Viewer = typeof import('../renderers/mediterranean/fort-view.mts').viewFort;
+type Viewer = (canvas:HTMLCanvasElement, fallback:()=>void) =>
+  ReturnType<typeof import('../renderers/mediterranean/landmark-view.mts').viewLandmark>;
 
-function CastleView({mount}: {mount: Viewer}) {
+function ModelView({mount,event=false}: {mount: Viewer; event?: boolean}) {
   const {t}=useTranslation('dialogs');
   const view=useRef<ReturnType<Viewer> | null>(null);
-  const [open,setOpen]=useState(false);
+  const [open,setOpen]=useState(event);
   const [failed,setFailed]=useState(false);
   const attach=useRef((canvas:HTMLCanvasElement | null)=>{
     if(!canvas) return;
@@ -22,9 +23,9 @@ function CastleView({mount}: {mount: Viewer}) {
   });
   if(failed) return <small role="status">{t('fort.failed')}</small>;
   return <div className="fort-view">
-    <button className="secondary" aria-expanded={open} onClick={()=>setOpen(!open)}>
+    {!event && <button className="secondary" aria-expanded={open} onClick={()=>setOpen(!open)}>
       {t(open?'fort.photo':'fort.open')}
-    </button>
+    </button>}
     {open && <>
       <canvas ref={attach.current} aria-label={t('fort.open')}/>
       <div className="fort-tools">
@@ -39,7 +40,7 @@ function CastleView({mount}: {mount: Viewer}) {
 type InspectCell = Readonly<
   | { kind: 'property' | 'transport' | 'utility'; price: number; owner: string | null; mortgage: number;
     mortgaged: boolean; ownerColor?: string;
-    paphos?: {viewFort?: Viewer; status: string; label: string; next: number | null; redeem: number};
+    landmark?: {current:number | null; status: string; label: string; next: number | null; redeem: number};
     managed: ManagedProperty | null; onAction: ManageDialogProps['onAction'];
     purchase: { auctions: boolean; affordable: boolean; choose(type: 'buy' | 'auction'): void } | null;
     property: Readonly<{ group: number; rents: number[]; buildPrice: number; current: number | null; owned: number; total: number }> | null }
@@ -47,7 +48,7 @@ type InspectCell = Readonly<
   | { kind: 'beach' | 'migration' | 'inspect' | 'chance' | 'daily' }
 >;
 
-export type InspectDialogProps = Readonly<{ index: number; theme: string; color: string; cell: InspectCell }>;
+export type InspectDialogProps = Readonly<{ index: number; theme: string; color: string; cell: InspectCell; viewer?: Viewer }>;
 
 
 
@@ -55,22 +56,22 @@ function Stat({ label, value }: Readonly<{ label: string; value: string }>) {
   return <div className="stat"><span>{label}</span><b>{value}</b></div>;
 }
 
-export function InspectDialog({ index, theme, color, cell, onClose, formatMoney }: InspectDialogProps & CloseAndMoney) {
+export function InspectDialog({ index, theme, color, cell, viewer, onClose, formatMoney }: InspectDialogProps & CloseAndMoney) {
   const { t } = useTranslation(['dialogs', 'themes', 'board']);
   let details: ReactNode;
   if ('price' in cell) {
-    const { property, purchase, paphos } = cell;
+    const { property, purchase, landmark } = cell;
     details = <div className="deed" style={{ '--lot': color, '--owner': cell.ownerColor } as CSSProperties}>
-      {paphos && property ? <section className="paphos-card" data-state={paphos.status}>
+      {landmark ? <section className="paphos-card" data-place={index} data-state={landmark.status}>
         <div className="paphos-photo">
-          <strong>{cell.mortgaged && '🔒 '}{[cell.owner, paphos.label].filter(Boolean).join(' · ')}</strong>
+          <strong>{cell.mortgaged && '🔒 '}{[cell.owner, landmark.label].filter(Boolean).join(' · ')}</strong>
         </div>
-        {paphos.viewFort && <CastleView mount={paphos.viewFort}/>}
+        {viewer && <ModelView key={index} mount={viewer}/>}
         <div className="paphos-summary">
-          <span>{t(cell.owner ? 'paphos.rent' : 'inspect.regularRent')} <b>{formatMoney(cell.owner ? property.current ?? 0 : property.rents[0])}</b></span>
-          {paphos.next !== null && <span>{t('paphos.next')} <b>{formatMoney(paphos.next)}</b></span>}
-          {cell.mortgaged && <span>{t('manage.redeemFor', {amount:formatMoney(paphos.redeem)})}</span>}
-          {!cell.owner && <span>{t('inspect.fullGroup')} <b>{formatMoney(property.rents[1])}</b></span>}
+          <span>{t(cell.owner ? 'paphos.rent' : 'inspect.regularRent')} <b>{formatMoney(landmark.current ?? property?.rents[0] ?? 25)}</b></span>
+          {landmark.next !== null && <span>{t('paphos.next')} <b>{formatMoney(landmark.next)}</b></span>}
+          {cell.mortgaged && <span>{t('manage.redeemFor', {amount:formatMoney(landmark.redeem)})}</span>}
+          {!cell.owner && property && <span>{t('inspect.fullGroup')} <b>{formatMoney(property.rents[1])}</b></span>}
         </div>
       </section> : <div className={'deed-art ' + cell.kind} aria-hidden="true">
         {cell.kind === 'property' ? <svg viewBox="0 0 180 100">
@@ -109,11 +110,16 @@ export function InspectDialog({ index, theme, color, cell, onClose, formatMoney 
         <button disabled={!purchase.affordable} onClick={() => purchase.choose('buy')}>{t('game:buy', { price: formatMoney(cell.price) })}</button>
         <button className="secondary" onClick={() => purchase.choose('auction')}>{t(purchase.auctions ? 'game:auction' : 'game:skipBuy')}</button>
       </div>}
-      {paphos && <p className="paphos-fact">{t('paphos.fact')}</p>}
+      {landmark && <p className="paphos-fact" data-place={index}>
+        {t(index===15?'paphos.fact':'coast.'+index)}
+      </p>}
     </div>;
   } else {
     const amount = cell.kind === 'tax' || cell.kind === 'start' ? cell.amount : 50;
-    details = <p>{t('inspect.' + cell.kind, { amount: formatMoney(amount) })}</p>;
+    details = <>
+      {viewer && <ModelView key={index} mount={viewer} event/>}
+      <p>{t('inspect.' + cell.kind, { amount: formatMoney(amount) })}</p>
+    </>;
   }
 
   return <>

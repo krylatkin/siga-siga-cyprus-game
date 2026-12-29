@@ -328,12 +328,13 @@ function paintSea(snapshot) {
   });
 }
 
-// Paphos is cell 15 in the original Cyprus theme only.
-function paphosView(index, asset) {
-  if (index !== 15 || preferences.graphics !== '3d' || engine.skin !== 'classic') return;
+// Landmark identities follow the original Cyprus theme.
+function landmarkView(index, asset) {
+  if ((index !== 15 && index < 30) || preferences.graphics !== '3d' || engine.skin !== 'classic') return;
   const owned = asset?.owner != null;
   const level = asset?.level ?? 0;
-  const full = owned && engine.complete(board[index].g, asset.owner);
+  const full = owned && board[index].type === 'property' && engine.complete(board[index].g, asset.owner);
+  if(!board[index].p) return {status:'event',level:0,full:false,label:''};
   const status = !owned ? 'free' : asset.mortgage ? 'mortgage' : level === 5 ? 'resort'
     : level ? 'villa' + level : full ? 'group' : 'owned';
   const label = !owned ? translate('dialogs:paphos.free')
@@ -341,7 +342,7 @@ function paphosView(index, asset) {
     : level === 5 ? translate('dialogs:manage.resort')
     : level ? translate('dialogs:manage.villas', {count: level}, level)
     : full ? translate('dialogs:inspect.fullGroup') + ' ×2' : '';
-  return { status, label, full, level, viewFort: sea?.viewFort, redeem: redeem(index),
+  return { status, label, full, level, current: owned ? engine.rent(index) : null, redeem: redeem(index),
     next: full && level < 5 ? engine.rentSchedule(index)[level + 2] : null };
 }
 
@@ -369,7 +370,7 @@ function renderBoard(state, player) {
       const owner = asset?.owner != null ? state.players[asset.owner] : null;
       return {
         kind: tile.type,
-        paphos: paphosView(index, asset),
+        landmark: landmarkView(index, asset),
         preview: lotPreview(tile, index, asset, owner),
         group: tile.type === 'property' ? tile.g : undefined,
         name: tileName(index),
@@ -465,10 +466,11 @@ function inspect(index, opener) {
   const ids = group ? engine.groupIds(tile.g) : [];
   const canAct = !!engine.state && !actingBot() && !automatedCommand();
   const canBuy = canAct && engine.state.phase === 'buy' && P().pos === index;
+  const landmark = landmarkView(index, asset);
   const cell = tile.p ? {
     kind,
     price: tile.p,
-    paphos: paphosView(index, asset),
+    landmark,
     owner: asset?.owner != null ? engine.state.players[asset.owner].name : null,
     mortgage: mortgage(index),
     mortgaged: !!asset?.mortgage,
@@ -487,7 +489,8 @@ function inspect(index, opener) {
       choose(type) { closeDialog(); playCommand({ type }); },
     } : null,
   } : { kind, amount: kind === 'start' ? (engine.state?.rules?.salary ?? 200) : tile.amount };
-  showGameDialog({ kind: 'inspect', index, theme: engine.skin, color: color(index), cell }, opener);
+  const viewer = landmark ? sea?.viewer?.(index) : undefined;
+  showGameDialog({ kind: 'inspect', index, theme: engine.skin, color: color(index), cell, viewer }, opener);
 }
 
 function manageAction(kind, index) {

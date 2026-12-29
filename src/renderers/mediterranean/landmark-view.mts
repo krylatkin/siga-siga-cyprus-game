@@ -1,13 +1,16 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { paphosFort } from './fort.mts';
+import { landmark } from './landmarks.mts';
 
-export function viewFort(canvas: HTMLCanvasElement, fallback:()=>void) {
+export function viewLandmark(canvas: HTMLCanvasElement, fallback:()=>void,index:number,period:string,animate:boolean) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
   const scene=new T.Scene();
-  const fort=paphosFort(true);
+  const model=landmark(index,true);
+  model.light(period);
+  const night=period==='nightfall' && index!==15;
+  canvas.dataset.period=period;
   const camera=new T.PerspectiveCamera(36,1,.1,80);
-  const sun=new T.DirectionalLight('#ffedbf',2.45);
+  const sun=new T.DirectionalLight(period==='sunset'?'#ffbf81':'#ffedbf',night?1.12:2.45);
   sun.position.set(-6,10,7);
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFShadowMap;
@@ -16,14 +19,12 @@ export function viewFort(canvas: HTMLCanvasElement, fallback:()=>void) {
   Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,far:30});
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.normalBias=.025;
-  fort.castShadow=fort.receiveShadow=true;
-  // Only the camera moves. Keep a single shadow map for this viewing session.
-  sun.shadow.autoUpdate=false;
+  sun.shadow.autoUpdate=animate && index!==15;
   sun.shadow.needsUpdate=true;
-  scene.add(fort,sun,new T.HemisphereLight('#fff8eb','#9ac6dc',1.64));
+  scene.add(model.root,sun,new T.HemisphereLight(night?'#98cfff':'#fff8eb','#9ac6dc',night?1.02:1.64));
   const controls=new OrbitControls(camera,canvas);
   controls.enablePan=false;
-  controls.target.set(0,1.6,0);
+  controls.target.set(0,index===15?1.6:2.3,0);
   controls.minDistance=10;
   controls.maxDistance=30;
   controls.minPolarAngle=.22;
@@ -39,7 +40,7 @@ export function viewFort(canvas: HTMLCanvasElement, fallback:()=>void) {
     draw();
   }
   function change(action:string) {
-    if(action==='reset') camera.position.set(9,10,16);
+    if(action==='reset') camera.position.set(index===15?9:7,10,index===15?16:18);
     if(action==='left'||action==='right') camera.position.applyAxisAngle(new T.Vector3(0,1,0),action==='left'?-.35:.35);
     if(action==='in'||action==='out') camera.position.sub(controls.target).multiplyScalar(action==='in'?.8:1.25).add(controls.target);
     controls.update();
@@ -49,6 +50,24 @@ export function viewFort(canvas: HTMLCanvasElement, fallback:()=>void) {
   controls.addEventListener('change',draw);
   const observer=new ResizeObserver(resize);
   observer.observe(canvas);
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  let frame=0, last=0;
+  function tick(now:number){
+    if(motion.matches || document.hidden) return;
+    if(now-last>40){
+      last=now;
+      model.update(now/1000);
+      draw();
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  function resume(){
+    cancelAnimationFrame(frame);
+    if(animate && index!==15) tick(performance.now());
+  }
+  motion.addEventListener('change',resume);
+  document.addEventListener('visibilitychange',resume);
+  resume();
   canvas.addEventListener('webglcontextlost',fallback);
   return {change,dispose(){
     canvas.removeEventListener('webglcontextlost',fallback);
@@ -56,8 +75,10 @@ export function viewFort(canvas: HTMLCanvasElement, fallback:()=>void) {
     controls.removeEventListener('change',draw);
     controls.dispose();
     sun.shadow.dispose();
-    fort.geometry.dispose();
-    fort.material.dispose();
+    cancelAnimationFrame(frame);
+    motion.removeEventListener('change',resume);
+    document.removeEventListener('visibilitychange',resume);
+    model.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
   }};
